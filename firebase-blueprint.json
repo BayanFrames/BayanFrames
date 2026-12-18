@@ -1,0 +1,157 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile synced from Firebase Authentication (strictly owner-isolated PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID and request.auth.uid",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the top navigation bar",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User email address (owner-only)",
+          "maxLength": 254
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "User avatar photo URL",
+          "maxLength": 1024
+        },
+        "providerId": {
+          "type": "string",
+          "description": "Primary sign-in provider identifier",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-validated creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-validated last update timestamp"
+        }
+      },
+      "required": ["uid", "displayName", "providerId", "createdAt", "updatedAt"]
+    },
+    "StudioDraft": {
+      "title": "StudioDraft",
+      "description": "Owner-isolated autosaved Studio workspace draft stored natively with Maps and Lists.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching parent userId and request.auth.uid",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Project title displayed in Studio",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "formatId": {
+          "type": "string",
+          "description": "Selected canvas/export aspect format identifier",
+          "enum": [
+            "reels-tiktok-shorts",
+            "ig-portrait",
+            "square-social",
+            "youtube-landscape",
+            "facebook-wide",
+            "pinterest-pin",
+            "custom"
+          ]
+        },
+        "customWidth": {
+          "type": "integer",
+          "description": "Custom canvas width when formatId is custom (240-4096)"
+        },
+        "customHeight": {
+          "type": "integer",
+          "description": "Custom canvas height when formatId is custom (240-4096)"
+        },
+        "background": {
+          "type": "object",
+          "description": "Native Map of visual background settings (kind, photoId, videoId, designId, scrimOpacity, blurPx, vignette, motion)"
+        },
+        "typography": {
+          "type": "object",
+          "description": "Native Map of typography and Surah citation settings (fonts, scales, colors, visibility toggles, referenceFormat, referenceStyle, referencePosition, referenceScale)"
+        },
+        "ornaments": {
+          "type": "object",
+          "description": "Native Map of layout, animation, frame, progress bar, watermark, and BayanFrames badge settings"
+        },
+        "audio": {
+          "type": "object",
+          "description": "Native Map of reciter, volume, autoFitDuration, and ambient sound settings"
+        },
+        "slides": {
+          "type": "array",
+          "description": "Bounded native List (1..150) of QuranSlide maps"
+        },
+        "ui": {
+          "type": "object",
+          "description": "Native Map of active Studio UI state (activeSection, inspectorTab, activeSlideIndex, selectedExportFormats, exportQualityScale, exportCodecPref)"
+        },
+        "updatedAtClientMs": {
+          "type": "number",
+          "description": "Client epoch millisecond timestamp used for conflict ordering against localStorage"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-validated creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-validated last update timestamp"
+        }
+      },
+      "required": [
+        "uid",
+        "title",
+        "formatId",
+        "customWidth",
+        "customHeight",
+        "background",
+        "typography",
+        "ornaments",
+        "audio",
+        "slides",
+        "ui",
+        "updatedAtClientMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile documents strictly scoped to the owning authenticated user."
+    },
+    "/users/{userId}/drafts/{draftId}": {
+      "schema": { "$ref": "#/entities/StudioDraft" },
+      "description": "Private Studio autosave draft subcollection strictly scoped to the owning verified user and gated on existing user profile."
+    }
+  }
+}

@@ -1,0 +1,722 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@font-face {
+  font-family: 'KFGQPC Uthmanic Script HAFS';
+  src: url('https://cdn.jsdelivr.net/gh/quran/quran.com-frontend-next@master/public/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+html {
+  background-color: #F4F5F7;
+}
+
+html.dark {
+  background-color: #0D0F14;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', 'Cairo', system-ui, -apple-system, sans-serif;
+  margin: 0;
+  overflow-x: hidden;
+}
+
+.font-mono-tabular {
+  font-family: 'Outfit', 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.font-arabic-uthmanic {
+  font-family: 'KFGQPC Uthmanic Script HAFS', 'Amiri Quran', serif;
+}
+
+.font-arabic-amiri {
+  font-family: 'Amiri', serif;
+}
+
+.font-arabic-scheherazade {
+  font-family: 'Scheherazade New', serif;
+}
+
+.font-arabic-naskh {
+  font-family: 'Noto Naskh Arabic', serif;
+}
+
+.font-arabic-cairo {
+  font-family: 'Cairo', sans-serif;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 125, 140, 0.35);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 125, 140, 0.55);
+}
+
+input[type="range"] {
+  accent-color: #C9963B;
+}
+
+@keyframes bayanCurtainCoverLtr {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes bayanCurtainUncoverLtr {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes bayanCurtainCoverRtl {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes bayanCurtainUncoverRtl {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@keyframes bayanCurtainLogo {
+  0% {
+    opacity: 0;
+    transform: scale(0.88) translate3d(0, 6px, 0);
+  }
+  16% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  84% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.95) translate3d(0, -3px, 0);
+  }
+}
+
+@keyframes bayanEmblemToggle {
+  0% {
+    transform: translate3d(-128.75%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes bayanEmblemStar {
+  0% {
+    transform: rotate(-90deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes bayanModeEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes bayanLogoEnter {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes bayanLogoHalo {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  32% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.34);
+  }
+}
+
+@keyframes bayanBrandSlideLtr {
+  0% {
+    opacity: 0;
+    transform: translate3d(-104%, 0, 0);
+  }
+  28% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes bayanBrandSlideRtl {
+  0% {
+    opacity: 0;
+    transform: translate3d(104%, 0, 0);
+  }
+  28% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes bayanStudioStageEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes bayanHeaderControlsEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes bayanArrowUpDown {
+  0%, 100% {
+    transform: translate3d(0, -1.5px, 0);
+  }
+  50% {
+    transform: translate3d(0, 1.5px, 0);
+  }
+}
+
+@keyframes bayanDropdownDown {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes bayanDropdownUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.bayan-curtain-cover-ltr {
+  animation: bayanCurtainCoverLtr 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+.bayan-curtain-uncover-ltr {
+  animation: bayanCurtainUncoverLtr 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+.bayan-curtain-cover-rtl {
+  animation: bayanCurtainCoverRtl 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+.bayan-curtain-uncover-rtl {
+  animation: bayanCurtainUncoverRtl 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+.bayan-curtain-logo {
+  animation: bayanCurtainLogo 1160ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+  will-change: opacity, transform;
+}
+
+.bayan-emblem-toggle-curtain {
+  animation: bayanEmblemToggle 600ms cubic-bezier(0.25, 1, 0.5, 1) 480ms both;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.bayan-emblem-star-curtain {
+  animation: bayanEmblemStar 620ms cubic-bezier(0.25, 1, 0.5, 1) 470ms both;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.bayan-emblem-toggle-header {
+  animation: bayanEmblemToggle 560ms cubic-bezier(0.25, 1, 0.5, 1) 200ms both;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.bayan-emblem-star-header {
+  animation: bayanEmblemStar 580ms cubic-bezier(0.25, 1, 0.5, 1) 180ms both;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.bayan-mode-enter {
+  animation: bayanModeEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: opacity, transform;
+}
+
+.bayan-logo-enter {
+  animation: bayanLogoEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+  will-change: opacity, transform;
+}
+
+.bayan-logo-halo {
+  animation: bayanLogoHalo 520ms cubic-bezier(0.22, 1, 0.36, 1) 90ms both;
+  will-change: opacity, transform;
+}
+
+.bayan-brand-reveal {
+  animation: bayanBrandSlideLtr 440ms cubic-bezier(0.22, 1, 0.36, 1) 300ms both;
+  will-change: opacity, transform;
+}
+
+.bayan-brand-after-curtain .bayan-logo-enter {
+  animation-delay: 1180ms;
+}
+
+.bayan-brand-after-curtain .bayan-logo-halo {
+  animation-delay: 1220ms;
+}
+
+.bayan-brand-after-curtain .bayan-emblem-toggle-header {
+  animation-delay: 1300ms;
+}
+
+.bayan-brand-after-curtain .bayan-emblem-star-header {
+  animation-delay: 1280ms;
+}
+
+.bayan-brand-after-curtain .bayan-brand-reveal {
+  animation-delay: 1400ms;
+}
+
+[dir='rtl'] .bayan-brand-reveal {
+  animation-name: bayanBrandSlideRtl;
+}
+
+.bayan-header-controls-enter {
+  animation: bayanHeaderControlsEnter 360ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both;
+  will-change: opacity, transform;
+}
+
+.bayan-studio-stage-enter {
+  animation: bayanStudioStageEnter 420ms cubic-bezier(0.22, 1, 0.36, 1) 100ms both;
+  will-change: opacity, transform;
+}
+
+.bayan-arrow-bob {
+  animation: bayanArrowUpDown 2.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.bayan-dropdown-down {
+  animation: bayanDropdownDown 170ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: var(--origin-x, 50%) top;
+  will-change: opacity, transform;
+}
+
+.bayan-dropdown-up {
+  animation: bayanDropdownUp 170ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: var(--origin-x, 50%) bottom;
+  will-change: opacity, transform;
+}
+
+/* Principle #1: Exaggeration — whole console/lock shakes horizontally on error */
+@keyframes bayanShake {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  16% {
+    transform: translate3d(-10px, 0, 0);
+  }
+  32% {
+    transform: translate3d(9px, 0, 0);
+  }
+  48% {
+    transform: translate3d(-7px, 0, 0);
+  }
+  66% {
+    transform: translate3d(5px, 0, 0);
+  }
+  84% {
+    transform: translate3d(-2px, 0, 0);
+  }
+}
+
+.bayan-shake {
+  animation: bayanShake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  will-change: transform;
+}
+
+/* Principle #3: Staggering — crisp cascaded reveal capped under 300ms */
+@keyframes bayanStaggerIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.bayan-stagger-item {
+  animation: bayanStaggerIn 220ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger-delay, 0ms) both;
+  will-change: opacity, transform;
+}
+
+/* Principle #4: Squash and stretch — soft elastic rebound on segmented indicator & buttons */
+@keyframes bayanPillStretch {
+  0% {
+    transform: scaleX(0.94) scaleY(1.04);
+  }
+  45% {
+    transform: scaleX(1.08) scaleY(0.92);
+  }
+  100% {
+    transform: scaleX(1) scaleY(1);
+  }
+}
+
+.bayan-pill-stretch {
+  animation: bayanPillStretch 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+.bayan-squash-press {
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.bayan-squash-press:active:not(:disabled) {
+  transform: scaleX(1.02) scaleY(0.95);
+}
+
+/* Principle #7: Anticipation — subtle wind-up pull-back on press before launching */
+.bayan-cta-anticipation {
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.bayan-cta-anticipation:active:not(:disabled) {
+  transform: scale(0.96) translateY(1px);
+}
+
+.bayan-cta-arrow {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .bayan-cta-arrow,
+.bayan-cta-anticipation:hover .bayan-cta-arrow {
+  transform: translate3d(3px, 0, 0);
+}
+
+[dir='rtl'] .group:hover .bayan-cta-arrow,
+[dir='rtl'] .bayan-cta-anticipation:hover .bayan-cta-arrow {
+  transform: translate3d(-3px, 0, 0);
+}
+
+.bayan-cta-anticipation:active .bayan-cta-arrow {
+  transform: translate3d(-2px, 0, 0);
+}
+
+[dir='rtl'] .bayan-cta-anticipation:active .bayan-cta-arrow {
+  transform: translate3d(2px, 0, 0);
+}
+
+/* Principle #11: Follow-through — inner details settle one beat after container lands */
+@keyframes bayanFollowThrough {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 5px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.bayan-follow-through {
+  animation: bayanFollowThrough 210ms cubic-bezier(0.16, 1, 0.3, 1) 65ms both;
+  will-change: opacity, transform;
+}
+
+/* Principle #12: Arcs — curved rotational arc settle rather than rigid linear drop */
+@keyframes bayanArcEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(-8px, 12px, 0) rotate(-3deg) scale(0.96);
+  }
+  60% {
+    opacity: 1;
+    transform: translate3d(2px, -2px, 0) rotate(0.6deg) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+[dir='rtl'] .bayan-arc-enter {
+  animation-name: bayanArcEnterRtl;
+}
+
+@keyframes bayanArcEnterRtl {
+  0% {
+    opacity: 0;
+    transform: translate3d(8px, 12px, 0) rotate(3deg) scale(0.96);
+  }
+  60% {
+    opacity: 1;
+    transform: translate3d(-2px, -2px, 0) rotate(-0.6deg) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+.bayan-arc-enter {
+  animation: bayanArcEnter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity, transform;
+}
+
+/* Principle #16: Secondary action — radial burst halo & check pop backing up primary clicks */
+@keyframes bayanBurstRing {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.82);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+.bayan-burst-ring {
+  animation: bayanBurstRing 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: opacity, transform;
+}
+
+@keyframes bayanPopCheck {
+  0% {
+    opacity: 0;
+    transform: scale(0.45) rotate(-14deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.16) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.bayan-pop-check {
+  animation: bayanPopCheck 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity, transform;
+}
+
+/* Principle #19: Peak-end rule — crisp stroke draw on celebratory checkmark */
+@keyframes bayanDrawCheck {
+  from {
+    stroke-dasharray: 28;
+    stroke-dashoffset: 28;
+  }
+  to {
+    stroke-dasharray: 28;
+    stroke-dashoffset: 0;
+  }
+}
+
+.bayan-draw-check {
+  stroke-dasharray: 28;
+  stroke-dashoffset: 28;
+  animation: bayanDrawCheck 320ms cubic-bezier(0.22, 1, 0.36, 1) 80ms forwards;
+}
+
+/* Modal origin-aware smooth pop */
+@keyframes bayanModalOriginIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.bayan-modal-origin-in {
+  animation: bayanModalOriginIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: center bottom;
+  will-change: opacity, transform;
+}
+
+/* Hide default number input spinners for custom modern steppers */
+.bayan-no-spinner {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.bayan-no-spinner::-webkit-inner-spin-button,
+.bayan-no-spinner::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+@keyframes bayanCountUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 7px, 0) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes bayanCountDown {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -7px, 0) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.bayan-count-up {
+  animation: bayanCountUp 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity, transform;
+}
+
+.bayan-count-down {
+  animation: bayanCountDown 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity, transform;
+}
+
+@keyframes bayanShimmerSweep {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.bayan-shimmer-sweep {
+  animation: bayanShimmerSweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bayan-curtain-cover-ltr,
+  .bayan-curtain-uncover-ltr,
+  .bayan-curtain-cover-rtl,
+  .bayan-curtain-uncover-rtl,
+  .bayan-curtain-logo,
+  .bayan-emblem-toggle-curtain,
+  .bayan-emblem-star-curtain,
+  .bayan-emblem-toggle-header,
+  .bayan-emblem-star-header,
+  .bayan-mode-enter,
+  .bayan-logo-enter,
+  .bayan-logo-halo,
+  .bayan-brand-reveal,
+  .bayan-header-controls-enter,
+  .bayan-studio-stage-enter,
+  .bayan-arrow-bob,
+  .bayan-dropdown-down,
+  .bayan-dropdown-up,
+  .bayan-shake,
+  .bayan-stagger-item,
+  .bayan-pill-stretch,
+  .bayan-follow-through,
+  .bayan-arc-enter,
+  .bayan-burst-ring,
+  .bayan-pop-check,
+  .bayan-draw-check,
+  .bayan-modal-origin-in,
+  .bayan-count-up,
+  .bayan-count-down,
+  .bayan-shimmer-sweep {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+  }
+  .bayan-squash-press:active:not(:disabled),
+  .bayan-cta-anticipation:active:not(:disabled) {
+    transform: none !important;
+  }
+}
+
+

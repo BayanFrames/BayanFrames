@@ -1,0 +1,98 @@
+/**
+ * Verification test suite specification for the "Dirty Dozen" payloads against firestore.rules.
+ * Intended to run with @firebase/rules-unit-testing when the Firebase Emulator Suite is running.
+ */
+export const DIRTY_DOZEN_CASES = [
+  {
+    name: '1. Unauthenticated read on /users/{userId} is denied',
+    operation: 'get',
+    path: 'users/uid_alice',
+    auth: null,
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '2. Cross-user read on /users/{userId}/drafts/active is denied',
+    operation: 'get',
+    path: 'users/uid_alice/drafts/active',
+    auth: { uid: 'uid_bob', email_verified: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '3. Collection list query on /users and /users/{userId}/drafts is denied',
+    operation: 'list',
+    path: 'users/uid_alice/drafts',
+    auth: { uid: 'uid_alice', email_verified: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '4. Identity spoofing uid != auth.uid on draft create is denied',
+    operation: 'create',
+    path: 'users/uid_alice/drafts/active',
+    auth: { uid: 'uid_alice', email_verified: true },
+    payload: { uid: 'uid_bob', title: 'Spoofed Draft', formatId: 'reels-tiktok-shorts' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '5. Unverified email write on create is denied',
+    operation: 'create',
+    path: 'users/uid_alice',
+    auth: { uid: 'uid_alice', email_verified: false },
+    payload: { uid: 'uid_alice', displayName: 'Alice', providerId: 'password' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '6. Shadow field injection (isAdmin: true) on draft create is denied',
+    operation: 'create',
+    path: 'users/uid_alice/drafts/active',
+    auth: { uid: 'uid_alice', email_verified: true },
+    payload: { uid: 'uid_alice', title: 'Draft', formatId: 'reels-tiktok-shorts', isAdmin: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '7. Oversized displayName (>120 chars) or title (>200 chars) on create is denied',
+    operation: 'create',
+    path: 'users/uid_alice',
+    auth: { uid: 'uid_alice', email_verified: true },
+    payload: { uid: 'uid_alice', displayName: 'A'.repeat(200), providerId: 'google.com' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '8. Invalid document ID or disallowed draftId poisoning on write is denied',
+    operation: 'create',
+    path: 'users/uid_alice/drafts/arbitrary_id',
+    auth: { uid: 'uid_alice', email_verified: true },
+    payload: { uid: 'uid_alice', title: 'Arbitrary', formatId: 'reels-tiktok-shorts' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '9. Forged client timestamp (createdAt != request.time) is denied',
+    operation: 'create',
+    path: 'users/uid_alice',
+    auth: { uid: 'uid_alice', email_verified: true },
+    payload: { uid: 'uid_alice', displayName: 'Alice', providerId: 'google.com', createdAt: '2020-01-01T00:00:00Z' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '10. Immutable createdAt mutation on update is denied',
+    operation: 'update',
+    path: 'users/uid_alice/drafts/active',
+    auth: { uid: 'uid_alice', email_verified: true },
+    payload: { createdAt: 'request.time' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '11. Value poisoning (slides: ["not-a-map"]) on draft update is denied',
+    operation: 'update',
+    path: 'users/uid_alice/drafts/active',
+    auth: { uid: 'uid_alice', email_verified: true },
+    payload: { slides: ['not-a-map'] },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '12. Orphan draft write without existing parent /users/{userId} or cross-user delete is denied',
+    operation: 'delete',
+    path: 'users/uid_alice/drafts/active',
+    auth: { uid: 'uid_bob', email_verified: true },
+    expected: 'PERMISSION_DENIED',
+  },
+];

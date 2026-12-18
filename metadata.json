@@ -1,0 +1,8 @@
+{
+  "name": "Quran",
+  "description": "Multi-format Quran video generator for Instagram, TikTok, Facebook, YouTube, and Shorts with curated photography, procedural designs, live Quran verse browser, recitation audio, and batch export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,351 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened reusable primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedEmailUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'providerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'providerId', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && (!('email' in data) || (data.email is string && data.email.size() <= 254))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 1024))
+        && data.providerId is string
+        && data.providerId.size() >= 1
+        && data.providerId.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDraftBackground(bg) {
+      return bg is map
+        && bg.keys().hasAll(['kind', 'photoId', 'designId', 'scrimOpacity', 'blurPx', 'vignette', 'motion'])
+        && bg.keys().hasOnly(['kind', 'photoId', 'videoId', 'designId', 'scrimOpacity', 'blurPx', 'vignette', 'motion'])
+        && bg.kind is string && bg.kind.size() >= 1 && bg.kind.size() <= 32
+        && bg.kind in ['photo', 'video', 'design', 'custom-image', 'custom-video']
+        && bg.photoId is string && bg.photoId.size() >= 1 && bg.photoId.size() <= 128
+        && (!('videoId' in bg) || (bg.videoId is string && bg.videoId.size() <= 128))
+        && bg.designId is string && bg.designId.size() >= 1 && bg.designId.size() <= 128
+        && bg.scrimOpacity is number && bg.scrimOpacity >= 0 && bg.scrimOpacity <= 1
+        && bg.blurPx is number && bg.blurPx >= 0 && bg.blurPx <= 48
+        && bg.vignette is number && bg.vignette >= 0 && bg.vignette <= 1
+        && bg.motion is string && bg.motion.size() >= 1 && bg.motion.size() <= 32
+        && bg.motion in ['zoom-in', 'zoom-out', 'drift', 'static'];
+    }
+
+    function isValidDraftTypography(typo) {
+      return typo is map
+        && typo.keys().hasAll([
+          'arabicFont',
+          'translationFont',
+          'arabicScale',
+          'translationScale',
+          'textColor',
+          'accentColor',
+          'showTranslation',
+          'showReference',
+          'showBismillah',
+          'showAyahNumber'
+        ])
+        && typo.keys().hasOnly([
+          'arabicFont',
+          'translationFont',
+          'arabicScale',
+          'translationScale',
+          'textColor',
+          'accentColor',
+          'showTranslation',
+          'showReference',
+          'referenceFormat',
+          'referenceStyle',
+          'referencePosition',
+          'referenceScale',
+          'showBismillah',
+          'showAyahNumber'
+        ])
+        && typo.arabicFont is string && typo.arabicFont.size() >= 1 && typo.arabicFont.size() <= 80
+        && typo.translationFont is string && typo.translationFont.size() >= 1 && typo.translationFont.size() <= 80
+        && typo.arabicScale is number && typo.arabicScale >= 0.5 && typo.arabicScale <= 2
+        && typo.translationScale is number && typo.translationScale >= 0.5 && typo.translationScale <= 2
+        && typo.textColor is string && typo.textColor.size() >= 1 && typo.textColor.size() <= 32
+        && typo.accentColor is string && typo.accentColor.size() >= 1 && typo.accentColor.size() <= 32
+        && typo.showTranslation is bool
+        && typo.showReference is bool
+        && (!('referenceFormat' in typo) || (typo.referenceFormat is string && typo.referenceFormat.size() >= 1 && typo.referenceFormat.size() <= 32 && typo.referenceFormat in ['english', 'arabic', 'bilingual', 'short', 'surah-only']))
+        && (!('referenceStyle' in typo) || (typo.referenceStyle is string && typo.referenceStyle.size() >= 1 && typo.referenceStyle.size() <= 32 && typo.referenceStyle in ['minimal', 'pill', 'ornamented']))
+        && (!('referencePosition' in typo) || (typo.referencePosition is string && typo.referencePosition.size() >= 1 && typo.referencePosition.size() <= 32 && typo.referencePosition in ['below-verse', 'above-verse', 'bottom-footer']))
+        && (!('referenceScale' in typo) || (typo.referenceScale is number && typo.referenceScale >= 0.75 && typo.referenceScale <= 1.4))
+        && typo.showBismillah is bool
+        && typo.showAyahNumber is bool;
+    }
+
+    function isValidDraftOrnaments(orn) {
+      return orn is map
+        && orn.keys().hasAll(['layout', 'animation', 'showFrame', 'showProgressBar', 'watermark'])
+        && orn.keys().hasOnly(['layout', 'animation', 'showFrame', 'showProgressBar', 'watermark', 'showBayanBadge', 'bayanBadgeCorner', 'bayanBadgeMode', 'bayanBadgeVariant', 'bayanBadgeScale', 'bayanBadgeOpacity'])
+        && orn.layout is string && orn.layout.size() >= 1 && orn.layout.size() <= 32
+        && orn.layout in ['editorial', 'lower-third', 'glass-card', 'poster']
+        && orn.animation is string && orn.animation.size() >= 1 && orn.animation.size() <= 32
+        && orn.animation in ['fade-float', 'crossfade', 'slide-up', 'static']
+        && orn.showFrame is bool
+        && orn.showProgressBar is bool
+        && orn.watermark is string && orn.watermark.size() <= 120
+        && (!('showBayanBadge' in orn) || orn.showBayanBadge is bool)
+        && (!('bayanBadgeCorner' in orn) || (orn.bayanBadgeCorner is string && orn.bayanBadgeCorner.size() >= 1 && orn.bayanBadgeCorner.size() <= 32 && orn.bayanBadgeCorner in ['top-left', 'top-right', 'bottom-left', 'bottom-right']))
+        && (!('bayanBadgeMode' in orn) || (orn.bayanBadgeMode is string && orn.bayanBadgeMode.size() >= 1 && orn.bayanBadgeMode.size() <= 16 && orn.bayanBadgeMode in ['both', 'logo', 'text']))
+        && (!('bayanBadgeVariant' in orn) || (orn.bayanBadgeVariant is string && orn.bayanBadgeVariant.size() >= 1 && orn.bayanBadgeVariant.size() <= 16 && orn.bayanBadgeVariant in ['dark', 'light']))
+        && (!('bayanBadgeScale' in orn) || (orn.bayanBadgeScale is number && orn.bayanBadgeScale >= 0.7 && orn.bayanBadgeScale <= 1.6))
+        && (!('bayanBadgeOpacity' in orn) || (orn.bayanBadgeOpacity is number && orn.bayanBadgeOpacity >= 0.2 && orn.bayanBadgeOpacity <= 1));
+    }
+
+    function isValidDraftAudio(aud) {
+      return aud is map
+        && aud.keys().hasAll(['mode', 'reciterId', 'volume', 'autoFitDuration', 'ambientSound', 'ambientVolume'])
+        && aud.keys().hasOnly(['mode', 'reciterId', 'volume', 'autoFitDuration', 'ambientSound', 'ambientVolume'])
+        && aud.mode is string && aud.mode.size() >= 1 && aud.mode.size() <= 16
+        && aud.mode in ['none', 'reciter', 'custom']
+        && aud.reciterId is string && aud.reciterId.size() >= 1 && aud.reciterId.size() <= 120
+        && aud.volume is number && aud.volume >= 0 && aud.volume <= 1
+        && aud.autoFitDuration is bool
+        && aud.ambientSound is string && aud.ambientSound.size() >= 1 && aud.ambientSound.size() <= 64
+        && aud.ambientVolume is number && aud.ambientVolume >= 0 && aud.ambientVolume <= 1;
+    }
+
+    function isValidDraftUi(ui) {
+      return ui is map
+        && ui.keys().hasAll([
+          'activeSection',
+          'inspectorTab',
+          'activeSlideIndex',
+          'selectedExportFormats',
+          'exportQualityScale',
+          'exportCodecPref'
+        ])
+        && ui.keys().hasOnly([
+          'activeSection',
+          'inspectorTab',
+          'activeSlideIndex',
+          'selectedExportFormats',
+          'exportQualityScale',
+          'exportCodecPref'
+        ])
+        && ui.activeSection is string && ui.activeSection.size() >= 1 && ui.activeSection.size() <= 32
+        && ui.activeSection in ['studio', 'quran', 'templates', 'export']
+        && ui.inspectorTab is string && ui.inspectorTab.size() >= 1 && ui.inspectorTab.size() <= 32
+        && ui.inspectorTab in ['size', 'visual', 'quran', 'style']
+        && ui.activeSlideIndex is int && ui.activeSlideIndex >= 0 && ui.activeSlideIndex < 150
+        && ui.selectedExportFormats is list
+        && ui.selectedExportFormats.size() >= 1
+        && ui.selectedExportFormats.size() <= 7
+        && ui.selectedExportFormats[0] is string
+        && ui.selectedExportFormats[0].size() >= 1
+        && ui.selectedExportFormats[0].size() <= 64
+        && ui.exportQualityScale is number
+        && ui.exportQualityScale >= 0.5
+        && ui.exportQualityScale <= 1
+        && ui.exportCodecPref is string && ui.exportCodecPref.size() >= 1 && ui.exportCodecPref.size() <= 16
+        && ui.exportCodecPref in ['auto', 'mp4', 'webm'];
+    }
+
+    function isValidDraftSlides(slides) {
+      return slides is list
+        && slides.size() >= 1
+        && slides.size() <= 150
+        && slides[0] is map
+        && slides[0].keys().hasAll(['id', 'arabicText', 'translationText', 'referenceLabel', 'durationSec'])
+        && slides[0].keys().hasOnly([
+          'id',
+          'surahNumber',
+          'surahNameArabic',
+          'surahNameEnglish',
+          'ayahNumber',
+          'arabicText',
+          'translationText',
+          'referenceLabel',
+          'durationSec',
+          'audioUrl',
+          'audioStartSec',
+          'audioEndSec'
+        ])
+        && slides[0].id is string && slides[0].id.size() >= 1 && slides[0].id.size() <= 128
+        && slides[0].arabicText is string && slides[0].arabicText.size() >= 1 && slides[0].arabicText.size() <= 4000
+        && slides[0].translationText is string && slides[0].translationText.size() <= 4000
+        && slides[0].referenceLabel is string && slides[0].referenceLabel.size() <= 200
+        && slides[0].durationSec is number && slides[0].durationSec >= 0.5 && slides[0].durationSec <= 600
+        && (!('surahNumber' in slides[0]) || (slides[0].surahNumber is int && slides[0].surahNumber >= 1 && slides[0].surahNumber <= 114))
+        && (!('ayahNumber' in slides[0]) || (slides[0].ayahNumber is int && slides[0].ayahNumber >= 1 && slides[0].ayahNumber <= 300))
+        && (!('surahNameArabic' in slides[0]) || (slides[0].surahNameArabic is string && slides[0].surahNameArabic.size() <= 120))
+        && (!('surahNameEnglish' in slides[0]) || (slides[0].surahNameEnglish is string && slides[0].surahNameEnglish.size() <= 120))
+        && (!('audioUrl' in slides[0]) || (slides[0].audioUrl is string && slides[0].audioUrl.size() <= 1024))
+        && (!('audioStartSec' in slides[0]) || (slides[0].audioStartSec is number && slides[0].audioStartSec >= 0 && slides[0].audioStartSec <= 3600))
+        && (!('audioEndSec' in slides[0]) || (slides[0].audioEndSec is number && slides[0].audioEndSec >= 0 && slides[0].audioEndSec <= 3600));
+    }
+
+    function isValidStudioDraft(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'title',
+          'formatId',
+          'customWidth',
+          'customHeight',
+          'background',
+          'typography',
+          'ornaments',
+          'audio',
+          'slides',
+          'ui',
+          'updatedAtClientMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'title',
+          'formatId',
+          'customWidth',
+          'customHeight',
+          'background',
+          'typography',
+          'ornaments',
+          'audio',
+          'slides',
+          'ui',
+          'updatedAtClientMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.formatId is string && data.formatId.size() >= 1 && data.formatId.size() <= 64
+        && data.formatId in ['reels-tiktok-shorts', 'ig-portrait', 'square-social', 'youtube-landscape', 'facebook-wide', 'pinterest-pin', 'custom']
+        && data.customWidth is int && data.customWidth >= 240 && data.customWidth <= 4096
+        && data.customHeight is int && data.customHeight >= 240 && data.customHeight <= 4096
+        && isValidDraftBackground(data.background)
+        && isValidDraftTypography(data.typography)
+        && isValidDraftOrnaments(data.ornaments)
+        && isValidDraftAudio(data.audio)
+        && isValidDraftSlides(data.slides)
+        && isValidDraftUi(data.ui)
+        && data.updatedAtClientMs is number && data.updatedAtClientMs >= 0 && data.updatedAtClientMs <= 9999999999999
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Strictly owner-isolated user profile documents
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isVerifiedEmailUser()
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isVerifiedEmailUser()
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'email',
+          'photoURL',
+          'providerId',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // Owner-isolated autosaved Studio drafts gated on parent user profile existence
+      match /drafts/{draftId} {
+        allow get: if isValidId(userId)
+          && isValidId(draftId)
+          && draftId == 'active'
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow list: if false;
+        allow create: if isValidId(userId)
+          && isValidId(draftId)
+          && draftId == 'active'
+          && isOwner(userId)
+          && isVerifiedEmailUser()
+          && isValidStudioDraft(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId)
+          && isValidId(draftId)
+          && draftId == 'active'
+          && isOwner(userId)
+          && isVerifiedEmailUser()
+          && isValidStudioDraft(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'formatId',
+            'customWidth',
+            'customHeight',
+            'background',
+            'typography',
+            'ornaments',
+            'audio',
+            'slides',
+            'ui',
+            'updatedAtClientMs',
+            'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isValidId(userId)
+          && isValidId(draftId)
+          && draftId == 'active'
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+    }
+
+    // Startup connection check document (read-only for signed-in users, no client writes)
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, create, update, delete: if false;
+    }
+  }
+}
