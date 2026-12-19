@@ -1,4 +1,5 @@
 import { QuranSlide } from '../../types';
+import { fromGlobalAyahNumber } from '../data/quranLibrary';
 
 export interface ActiveAudioWindow {
   startSec: number;
@@ -24,11 +25,52 @@ const sliceInFlight = new Map<string, Promise<DecodedSlideAudio | null>>();
 const decodedMergedCache = new Map<string, DecodedSlideAudio | 'unavailable'>();
 const mergedInFlight = new Map<string, Promise<DecodedSlideAudio | null>>();
 
+const decodedFullSurahCache = new Map<string, AudioBuffer | 'unavailable'>();
+const fullSurahInFlight = new Map<string, Promise<AudioBuffer | null>>();
+
 const FETCH_TIMEOUT_MS = 25000;
 const SLICE_FETCH_TIMEOUT_MS = 120000;
 const MAX_BUFFER_CACHE = 24;
 const MAX_SLICE_CACHE = 48;
 const MAX_MERGED_CACHE = 24;
+const MAX_FULL_SURAH_CACHE = 3;
+
+// Verified CORS-enabled EveryAyah mirrors (Access-Control-Allow-Origin: *) for every
+// cdn.islamic.network reciter in the library, allowing direct browser playback & export
+// even when deployed on static hosts without /api/audio-proxy (e.g. Vercel static builds).
+const ISLAMIC_NETWORK_TO_EVERYAYAH: Record<string, string> = {
+  'ar.alafasy': 'Alafasy_128kbps',
+  'ar.abdulbasitmurattal': 'Abdul_Basit_Murattal_192kbps',
+  'ar.abdulsamad': 'AbdulSamad_64kbps_QuranExplorer.Com',
+  'ar.husary': 'Husary_128kbps',
+  'ar.husarymujawwad': 'Husary_128kbps_Mujawwad',
+  'ar.minshawi': 'Minshawy_Murattal_128kbps',
+  'ar.minshawimujawwad': 'Minshawy_Mujawwad_192kbps',
+  'ar.mahermuaiqly': 'MaherAlMuaiqly128kbps',
+  'ar.abdurrahmaansudais': 'Abdurrahmaan_As-Sudais_192kbps',
+  'ar.saoodshuraym': 'Saood_ash-Shuraym_128kbps',
+  'ar.shaatree': 'Abu_Bakr_Ash-Shaatree_128kbps',
+  'ar.ahmedajamy': 'ahmed_ibn_ali_al_ajamy_128kbps',
+  'ar.hanirifai': 'Hani_Rifai_192kbps',
+  'ar.abdullahbasfar': 'Abdullah_Basfar_192kbps',
+  'ar.hudhaify': 'Hudhaify_128kbps',
+  'ar.muhammadayyoub': 'Muhammad_Ayyoub_128kbps',
+  'ar.muhammadjibreel': 'Muhammad_Jibreel_128kbps',
+  'ar.ibrahimakhbar': 'Ibrahim_Akhdar_32kbps',
+  'ar.aymanswoaid': 'Ayman_Sowaid_64kbps',
+  'ar.parhizgar': 'Parhizgar_48kbps',
+};
+
+const CORS_DIRECT_AUDIO_HOSTS = new Set([
+  'everyayah.com',
+  'www.everyayah.com',
+  'cdn.mp3quran.net',
+  'verses.quran.com',
+  'audio.qurancdn.com',
+]);
+
+let audioProxyEndpointMissing = false;
+let audioSliceEndpointMissing = false;
 
 let sharedAudioCtx: AudioContext | null = null;
 
@@ -48,6 +90,70 @@ export function toProxiedAudioUrl(url: string): string {
   return url.startsWith('blob:') || url.startsWith('data:') || url.startsWith('/')
     ? url
     : `/api/audio-proxy?url=${encodeURIComponent(url)}`;
+}
+
+function isMissingEndpointResponse(res: Response): boolean {
+  if (res.status !== 404 && res.status !== 405 && res.status !== 501) return false;
+  const ct = (res.headers.get('content-type') || '').toLowerCase();
+  return !ct.includes('application/json');
+}
+
+function resolveCorsDirectAudioUrl(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:') return null;
+    const host = parsed.hostname.toLowerCase();
+    if (CORS_DIRECT_AUDIO_HOSTS.has(host)) {
+      return url;
+    }
+    if (host === 'cdn.islamic.network') {
+      const m = parsed.pathname.match(/^\/quran\/audio\/\d+\/([^/]+)\/(\d+)\.mp3$/);
+      if (m) {
+        const folder = ISLAMIC_NETWORK_TO_EVERYAYAH[m[1]];
+        const globalNum = Number(m[2]);
+        const loc = folder && Number.isInteger(globalNum) ? fromGlobalAyahNumber(globalNum) : null;
+        if (folder && loc) {
+          const sss = String(loc.surahNumber).padStart(3, '0');
+          const aaa = String(loc.ayahNumber).padStart(3, '0');
+          return `https://everyayah.com/data/${folder}/${sss}${aaa}.mp3`;
+        }
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/**
+ * Returns ordered fetch candidates for an audio URL: prefers CORS-enabled direct CDN URLs
+ * (so playback & export work on static hosts like Vercel with zero proxy dependency),
+ * then falls back to /api/audio-proxy when available.
+ */
+export function getAudioFetchCandidates(url: string): string[] {
+  if (!url) return [];
+  if (url.startsWith('blob:') || url.startsWith('data:') || url.startsWith('/')) {
+    return [url];
+  }
+  const candidates: string[] = [];
+  const directUrl = resolveCorsDirectAudioUrl(url);
+  if (directUrl) {
+    candidates.push(directUrl);
+  }
+  if (!audioProxyEndpointMissing) {
+    const proxied = toProxiedAudioUrl(url);
+    if (!candidates.includes(proxied)) {
+      candidates.push(proxied);
+    }
+  }
+  if (candidates.length === 0) {
+    candidates.push(url);
+  }
+  return candidates;
+}
+
+export function resolvePreferredAudioUrl(url: string): string {
+  return getAudioFetchCandidates(url)[0] || url;
 }
 
 function isFullSurahMp3QuranUrl(url?: string): boolean {
@@ -149,17 +255,17 @@ export async function getOrDecodeAudioBuffer(
   signal?: AbortSignal
 ): Promise<AudioBuffer | null> {
   if (!url) return null;
-  const proxied = toProxiedAudioUrl(url);
-  const cached = decodedBufferCache.get(proxied);
+  const cacheKey = url;
+  const cached = decodedBufferCache.get(cacheKey);
   if (cached === 'unavailable') return null;
   if (cached && (!targetCtx || cached.sampleRate === targetCtx.sampleRate)) {
-    touchCache(decodedBufferCache, proxied, cached);
+    touchCache(decodedBufferCache, cacheKey, cached);
     return cached;
   }
 
   const canShareInFlight = !signal && (!targetCtx || targetCtx === getSharedAudioContext());
   if (canShareInFlight) {
-    const inFlight = decodeInFlight.get(proxied);
+    const inFlight = decodeInFlight.get(cacheKey);
     if (inFlight) return inFlight;
   }
 
@@ -167,47 +273,68 @@ export async function getOrDecodeAudioBuffer(
   if (!ctx) return null;
 
   const task = (async (): Promise<AudioBuffer | null> => {
-    for (let attempt = 0; attempt < 3; attempt++) {
+    const candidates = getAudioFetchCandidates(url);
+    let confirmedUpstreamMissing = false;
+    let triedAnyRealUpstream = false;
+
+    for (const candidateUrl of candidates) {
       if (signal?.aborted) return null;
-      try {
-        const res = await fetchWithTimeout(proxied, signal, FETCH_TIMEOUT_MS);
+      const isProxy = candidateUrl.startsWith('/api/audio-proxy');
+      if (isProxy && audioProxyEndpointMissing) continue;
 
-        if (res.status === 404 || res.status === 410 || res.status === 415) {
-          setBoundedCache(decodedBufferCache, proxied, 'unavailable', MAX_BUFFER_CACHE);
-          return null;
-        }
-        if (!res.ok) {
-          if (attempt < 2 && (res.status === 429 || res.status >= 500)) {
-            await new Promise((r) => setTimeout(r, getRetryDelayMs(res, attempt)));
-            continue;
+      const timeoutMs = isFullSurahMp3QuranUrl(url) ? SLICE_FETCH_TIMEOUT_MS : FETCH_TIMEOUT_MS;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (signal?.aborted) return null;
+        try {
+          const res = await fetchWithTimeout(candidateUrl, signal, timeoutMs);
+
+          if (isProxy && isMissingEndpointResponse(res)) {
+            audioProxyEndpointMissing = true;
+            break;
           }
-          return null;
-        }
 
-        const arr = await res.arrayBuffer();
-        if (signal?.aborted) return null;
-        const buf = await ctx.decodeAudioData(arr);
+          triedAnyRealUpstream = true;
+          if (res.status === 404 || res.status === 410 || res.status === 415) {
+            confirmedUpstreamMissing = true;
+            break;
+          }
+          if (!res.ok) {
+            if (attempt < 1 && (res.status === 429 || res.status >= 500)) {
+              await new Promise((r) => setTimeout(r, getRetryDelayMs(res, attempt)));
+              continue;
+            }
+            break;
+          }
 
-        if (canShareInFlight) {
-          setBoundedCache(decodedBufferCache, proxied, buf, MAX_BUFFER_CACHE);
-        }
-        return buf;
-      } catch (err: any) {
-        if (signal?.aborted) return null;
-        if (attempt < 2) {
-          await new Promise((r) => setTimeout(r, getRetryDelayMs(null, attempt)));
+          const arr = await res.arrayBuffer();
+          if (signal?.aborted) return null;
+          const buf = await ctx.decodeAudioData(arr);
+
+          if (canShareInFlight) {
+            setBoundedCache(decodedBufferCache, cacheKey, buf, MAX_BUFFER_CACHE);
+          }
+          return buf;
+        } catch (err: any) {
+          if (signal?.aborted) return null;
+          if (attempt < 1) {
+            await new Promise((r) => setTimeout(r, getRetryDelayMs(null, attempt)));
+          }
         }
       }
+    }
+
+    if (confirmedUpstreamMissing && triedAnyRealUpstream && canShareInFlight) {
+      setBoundedCache(decodedBufferCache, cacheKey, 'unavailable', MAX_BUFFER_CACHE);
     }
     return null;
   })().finally(() => {
     if (canShareInFlight) {
-      decodeInFlight.delete(proxied);
+      decodeInFlight.delete(cacheKey);
     }
   });
 
   if (canShareInFlight) {
-    decodeInFlight.set(proxied, task);
+    decodeInFlight.set(cacheKey, task);
   }
   return task;
 }
@@ -232,6 +359,95 @@ function findCoveringSlice(
   return null;
 }
 
+async function getDecodedFullSurahBuffer(
+  url: string,
+  targetCtx: AudioContext,
+  signal?: AbortSignal
+): Promise<AudioBuffer | null> {
+  const cached = decodedFullSurahCache.get(url);
+  if (cached === 'unavailable') return null;
+  if (cached && cached.sampleRate === targetCtx.sampleRate) {
+    touchCache(decodedFullSurahCache, url, cached);
+    return cached;
+  }
+
+  const isSharedCtx = targetCtx === getSharedAudioContext();
+  const canShareInFlight = !signal && isSharedCtx;
+  if (canShareInFlight) {
+    const inFlight = fullSurahInFlight.get(url);
+    if (inFlight) return inFlight;
+  }
+
+  const task = (async (): Promise<AudioBuffer | null> => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (signal?.aborted) return null;
+      try {
+        const res = await fetchWithTimeout(url, signal, SLICE_FETCH_TIMEOUT_MS);
+        if (res.status === 404 || res.status === 410 || res.status === 415) {
+          setBoundedCache(decodedFullSurahCache, url, 'unavailable', MAX_FULL_SURAH_CACHE);
+          return null;
+        }
+        if (!res.ok) {
+          if (attempt < 1 && (res.status === 429 || res.status >= 500)) {
+            await new Promise((r) => setTimeout(r, getRetryDelayMs(res, attempt)));
+            continue;
+          }
+          return null;
+        }
+        const arr = await res.arrayBuffer();
+        if (signal?.aborted) return null;
+        const buf = await targetCtx.decodeAudioData(arr);
+        if (canShareInFlight) {
+          setBoundedCache(decodedFullSurahCache, url, buf, MAX_FULL_SURAH_CACHE);
+        }
+        return buf;
+      } catch {
+        if (signal?.aborted) return null;
+        if (attempt < 1) {
+          await new Promise((r) => setTimeout(r, getRetryDelayMs(null, attempt)));
+        }
+      }
+    }
+    return null;
+  })().finally(() => {
+    if (canShareInFlight) {
+      fullSurahInFlight.delete(url);
+    }
+  });
+
+  if (canShareInFlight) {
+    fullSurahInFlight.set(url, task);
+  }
+  return task;
+}
+
+async function getClientSideMp3QuranSlice(
+  url: string,
+  qStart: number,
+  qEnd: number,
+  ctx: AudioContext,
+  signal?: AbortSignal
+): Promise<DecodedSlideAudio | null> {
+  const fullBuf = await getDecodedFullSurahBuffer(url, ctx, signal);
+  if (!fullBuf || signal?.aborted) return null;
+
+  const sampleRate = fullBuf.sampleRate;
+  const padSec = 0.75;
+  const sliceStart = Math.max(0, qStart - padSec);
+  const sliceEnd = Math.min(fullBuf.duration, qEnd + padSec);
+  const s0 = Math.max(0, Math.floor(sliceStart * sampleRate));
+  const s1 = Math.min(fullBuf.length, Math.ceil(sliceEnd * sampleRate));
+  if (s0 >= fullBuf.length || s1 <= s0) return null;
+
+  const lengthSamples = s1 - s0;
+  const channels = fullBuf.numberOfChannels;
+  const sliceBuf = ctx.createBuffer(channels, lengthSamples, sampleRate);
+  for (let ch = 0; ch < channels; ch++) {
+    sliceBuf.copyToChannel(fullBuf.getChannelData(ch).subarray(s0, s1), ch);
+  }
+  return { buf: sliceBuf, bufferOffsetSec: s0 / sampleRate };
+}
+
 async function getDecodedMp3QuranSlice(
   url: string,
   startSec: number,
@@ -243,7 +459,7 @@ async function getDecodedMp3QuranSlice(
   if (!ctx) return null;
 
   const isSharedCtx = !targetCtx || targetCtx === getSharedAudioContext();
-  const { qStart, sliceUrl } = buildSliceRequestKey(url, startSec, endSec);
+  const { qStart, qEnd, sliceUrl } = buildSliceRequestKey(url, startSec, endSec);
 
   const cached = decodedSliceCache.get(sliceUrl);
   if (cached === 'unavailable') return null;
@@ -262,41 +478,66 @@ async function getDecodedMp3QuranSlice(
   }
 
   const task = (async (): Promise<DecodedSlideAudio | null> => {
-    for (let attempt = 0; attempt < 3; attempt++) {
-      if (signal?.aborted) return null;
-      try {
-        const res = await fetchWithTimeout(sliceUrl, signal, SLICE_FETCH_TIMEOUT_MS);
-        if (res.status === 404 || res.status === 410 || res.status === 415) {
-          setBoundedCache(decodedSliceCache, sliceUrl, 'unavailable', MAX_SLICE_CACHE);
-          return null;
-        }
-        if (!res.ok) {
-          if (attempt < 2 && (res.status === 429 || res.status >= 500)) {
-            await new Promise((r) => setTimeout(r, getRetryDelayMs(res, attempt)));
-            continue;
+    let shouldFallbackToClientSlice = audioSliceEndpointMissing;
+
+    if (!shouldFallbackToClientSlice) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (signal?.aborted) return null;
+        try {
+          const res = await fetchWithTimeout(sliceUrl, signal, SLICE_FETCH_TIMEOUT_MS);
+          if (isMissingEndpointResponse(res)) {
+            audioSliceEndpointMissing = true;
+            shouldFallbackToClientSlice = true;
+            break;
           }
-          return null;
+          if (res.status === 404 || res.status === 410 || res.status === 415) {
+            setBoundedCache(decodedSliceCache, sliceUrl, 'unavailable', MAX_SLICE_CACHE);
+            return null;
+          }
+          if (!res.ok) {
+            if (attempt < 1 && (res.status === 429 || res.status >= 500)) {
+              await new Promise((r) => setTimeout(r, getRetryDelayMs(res, attempt)));
+              continue;
+            }
+            shouldFallbackToClientSlice = true;
+            break;
+          }
+
+          const baseHeader = res.headers.get('X-Audio-Slice-Base');
+          const parsedBase = baseHeader !== null ? Number(baseHeader) : NaN;
+          const bufferOffsetSec =
+            Number.isFinite(parsedBase) && parsedBase >= 0 ? parsedBase : Math.max(0, qStart - 0.75);
+
+          const arr = await res.arrayBuffer();
+          if (signal?.aborted) return null;
+          const buf = await ctx.decodeAudioData(arr);
+
+          const decoded: DecodedSlideAudio = { buf, bufferOffsetSec };
+          if (canShareInFlight) {
+            setBoundedCache(decodedSliceCache, sliceUrl, decoded, MAX_SLICE_CACHE);
+          }
+          return decoded;
+        } catch {
+          if (signal?.aborted) return null;
+          if (attempt < 1) {
+            await new Promise((r) => setTimeout(r, getRetryDelayMs(null, attempt)));
+          } else {
+            shouldFallbackToClientSlice = true;
+          }
         }
+      }
+    }
 
-        const baseHeader = res.headers.get('X-Audio-Slice-Base');
-        const parsedBase = baseHeader !== null ? Number(baseHeader) : NaN;
-        const bufferOffsetSec =
-          Number.isFinite(parsedBase) && parsedBase >= 0 ? parsedBase : Math.max(0, qStart - 0.75);
-
-        const arr = await res.arrayBuffer();
-        if (signal?.aborted) return null;
-        const buf = await ctx.decodeAudioData(arr);
-
-        const decoded: DecodedSlideAudio = { buf, bufferOffsetSec };
+    if (shouldFallbackToClientSlice && !signal?.aborted) {
+      const clientDecoded = await getClientSideMp3QuranSlice(url, qStart, qEnd, ctx, signal);
+      if (clientDecoded) {
         if (canShareInFlight) {
-          setBoundedCache(decodedSliceCache, sliceUrl, decoded, MAX_SLICE_CACHE);
+          setBoundedCache(decodedSliceCache, sliceUrl, clientDecoded, MAX_SLICE_CACHE);
         }
-        return decoded;
-      } catch (err: any) {
-        if (signal?.aborted) return null;
-        if (attempt < 2) {
-          await new Promise((r) => setTimeout(r, getRetryDelayMs(null, attempt)));
-        }
+        return clientDecoded;
+      }
+      if (decodedFullSurahCache.get(url) === 'unavailable') {
+        setBoundedCache(decodedSliceCache, sliceUrl, 'unavailable', MAX_SLICE_CACHE);
       }
     }
     return null;
@@ -451,7 +692,7 @@ export async function getDecodedSlideAudio(
 
 export function isDecodedAudioMarkedUnavailable(url: string): boolean {
   if (!url) return false;
-  return decodedBufferCache.get(toProxiedAudioUrl(url)) === 'unavailable';
+  return decodedBufferCache.get(url) === 'unavailable';
 }
 
 export function isSlideAudioMarkedUnavailable(
@@ -834,7 +1075,7 @@ async function measureSingleAudioWindow(
   const cached = measuredWindowCache.get(cacheKey);
   if (cached) return cached;
 
-  const proxied = toProxiedAudioUrl(url);
+  const preferredUrl = resolvePreferredAudioUrl(url);
   const buf = await getOrDecodeAudioBuffer(url);
   if (buf) {
     const exactWindow = measureAudioBufferActiveWindow(buf, 0.045, paddingSec);
@@ -847,7 +1088,7 @@ async function measureSingleAudioWindow(
     return 'unavailable';
   }
 
-  const meta = await measureMetadataDurationFallback(proxied);
+  const meta = await measureMetadataDurationFallback(preferredUrl);
   if (meta?.status === 'ok') {
     const dur = Math.max(0.5, Math.round(meta.duration * 1000) / 1000);
     const win: ActiveAudioWindow = {
@@ -1088,21 +1329,33 @@ export async function verifySlidesAudioAvailability(
           checkedUrls.set(url, true);
           return;
         }
-        try {
-          const proxied = toProxiedAudioUrl(url);
-          const res = await fetch(proxied, {
-            headers: { Range: 'bytes=0-1023' },
-            signal: AbortSignal.timeout(7000),
-          });
-          // Only hard 404/410/415 marks a verse genuinely unrecorded; transient timeouts stay available
-          if (res.status === 404 || res.status === 410 || res.status === 415) {
-            checkedUrls.set(url, false);
-          } else {
-            checkedUrls.set(url, true);
+        const candidates = getAudioFetchCandidates(url);
+        let sawRealUpstream = false;
+        let allHardMissing = true;
+        for (const candidateUrl of candidates) {
+          const isProxy = candidateUrl.startsWith('/api/audio-proxy');
+          if (isProxy && audioProxyEndpointMissing) continue;
+          try {
+            const res = await fetch(candidateUrl, {
+              headers: { Range: 'bytes=0-1023' },
+              signal: AbortSignal.timeout(7000),
+            });
+            if (isProxy && isMissingEndpointResponse(res)) {
+              audioProxyEndpointMissing = true;
+              continue;
+            }
+            sawRealUpstream = true;
+            // Only hard 404/410/415 from an actual audio CDN marks a verse genuinely unrecorded
+            if (res.status !== 404 && res.status !== 410 && res.status !== 415) {
+              allHardMissing = false;
+              break;
+            }
+          } catch {
+            allHardMissing = false;
+            break;
           }
-        } catch {
-          checkedUrls.set(url, true);
         }
+        checkedUrls.set(url, !(sawRealUpstream && allHardMissing));
       })
     );
   }

@@ -1,5 +1,6 @@
 import {
   DecodedSlideAudio,
+  getAudioFetchCandidates,
   getDecodedSlideAudio,
   getOrDecodeAudioBuffer,
   isSlideAudioMarkedUnavailable,
@@ -89,20 +90,23 @@ async function decodeAudioBuffer(
     return sharedBuf;
   }
 
-  const fetchUrl =
-    url.startsWith('blob:') || url.startsWith('data:') || url.startsWith('/')
-      ? url
-      : `/api/audio-proxy?url=${encodeURIComponent(url)}`;
-
-  for (let attempt = 0; attempt < 2; attempt++) {
-    if (signal?.aborted) return null;
-    try {
-      const res = await fetch(fetchUrl, { signal });
-      if (!res.ok) continue;
-      const arr = await res.arrayBuffer();
-      return await ctx.decodeAudioData(arr);
-    } catch (err: any) {
-      if (err?.name === 'AbortError' || signal?.aborted) return null;
+  const candidates = getAudioFetchCandidates(url);
+  for (const fetchUrl of candidates) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (signal?.aborted) return null;
+      try {
+        const res = await fetch(fetchUrl, { signal });
+        if (!res.ok) {
+          if (res.status === 404 || res.status === 405 || res.status === 410 || res.status === 415) {
+            break;
+          }
+          continue;
+        }
+        const arr = await res.arrayBuffer();
+        return await ctx.decodeAudioData(arr);
+      } catch (err: any) {
+        if (err?.name === 'AbortError' || signal?.aborted) return null;
+      }
     }
   }
   return null;
