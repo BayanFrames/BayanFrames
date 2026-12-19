@@ -142,7 +142,13 @@ export async function exportProjectVideo(opts: ExportJobOptions): Promise<Export
   if (document.fonts) {
     await Promise.allSettled([
       document.fonts.load(`400 32px "${project.typography.arabicFont}"`),
+      document.fonts.load(`700 32px "${project.typography.arabicFont}"`),
       document.fonts.load(`400 20px "${project.typography.translationFont}"`),
+      document.fonts.load(`600 20px "${project.typography.translationFont}"`),
+      document.fonts.load(`500 20px "Plus Jakarta Sans"`),
+      document.fonts.load(`600 20px "Plus Jakarta Sans"`),
+      document.fonts.load(`600 20px "Noto Naskh Arabic"`),
+      document.fonts.load(`700 20px "Noto Naskh Arabic"`),
       document.fonts.ready,
     ]);
   }

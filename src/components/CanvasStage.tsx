@@ -138,6 +138,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       document.fonts.load(`700 32px "${arabicFont}"`),
       document.fonts.load(`400 20px "${transFont}"`),
       document.fonts.load(`600 20px "${transFont}"`),
+      document.fonts.load(`500 20px "Plus Jakarta Sans"`),
+      document.fonts.load(`600 20px "Plus Jakarta Sans"`),
+      document.fonts.load(`600 20px "Noto Naskh Arabic"`),
+      document.fonts.load(`700 20px "Noto Naskh Arabic"`),
       document.fonts.ready,
     ]).then(() => {
       if (!cancelled) {

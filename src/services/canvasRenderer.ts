@@ -110,6 +110,29 @@ function resolveArabicFontWeight(_fontFamily: string): number {
   return 400;
 }
 
+export function resolveCitationFontSpec(
+  typography: Pick<StudioProject['typography'], 'arabicFont' | 'translationFont'>,
+  citationFormat: StudioProject['typography']['referenceFormat'],
+  hasRtlScriptInLabel: boolean
+): { fontFamily: string; fontWeight: number } {
+  if (citationFormat === 'arabic') {
+    return {
+      fontFamily: `"${typography.arabicFont}", "Noto Naskh Arabic", "Amiri", "Plus Jakarta Sans", sans-serif`,
+      fontWeight: resolveArabicFontWeight(typography.arabicFont),
+    };
+  }
+  if (hasRtlScriptInLabel) {
+    return {
+      fontFamily: `"${typography.translationFont}", "${typography.arabicFont}", "Noto Naskh Arabic", "Amiri", "Plus Jakarta Sans", sans-serif`,
+      fontWeight: 600,
+    };
+  }
+  return {
+    fontFamily: `"${typography.translationFont}", "Plus Jakarta Sans", sans-serif`,
+    fontWeight: 600,
+  };
+}
+
 const LIGHT_DESIGN_IDS = new Set<StudioProject['background']['designId']>([
   'archival-parchment',
   'dawn-alabaster',
@@ -1306,11 +1329,12 @@ export function renderStudioFrame(opts: RenderFrameOptions) {
       const isRtlCitation = hasRtlScript(displayReferenceLabel);
       const isPureArabicCitation = citationFormat === 'arabic';
       ctx.direction = isPureArabicCitation ? 'rtl' : 'ltr';
-      ctx.font = isPureArabicCitation
-        ? `600 ${Math.round(refSize)}px "Noto Naskh Arabic", "Amiri", "Plus Jakarta Sans", sans-serif`
-        : isRtlCitation
-        ? `600 ${Math.round(refSize)}px "Plus Jakarta Sans", "Noto Naskh Arabic", "Amiri", sans-serif`
-        : `600 ${Math.round(refSize)}px "Plus Jakarta Sans", sans-serif`;
+      const citationFont = resolveCitationFontSpec(
+        project.typography,
+        citationFormat,
+        isRtlCitation
+      );
+      ctx.font = `${citationFont.fontWeight} ${Math.round(refSize)}px ${citationFont.fontFamily}`;
 
       const centerY = topY + refHeight / 2;
       const measuredW = ctx.measureText(displayReferenceLabel).width;

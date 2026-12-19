@@ -31,9 +31,15 @@ const fullSurahInFlight = new Map<string, Promise<AudioBuffer | null>>();
 const FETCH_TIMEOUT_MS = 25000;
 const SLICE_FETCH_TIMEOUT_MS = 120000;
 const MAX_BUFFER_CACHE = 24;
-const MAX_SLICE_CACHE = 48;
-const MAX_MERGED_CACHE = 24;
-const MAX_FULL_SURAH_CACHE = 3;
+const MAX_SLICE_CACHE = 32;
+const MAX_MERGED_CACHE = 16;
+const MAX_FULL_SURAH_CACHE = 1;
+const MAX_MEASURED_WINDOW_CACHE = 200;
+
+const MAX_BUFFER_CACHE_BYTES = 32 * 1024 * 1024;
+const MAX_SLICE_CACHE_BYTES = 48 * 1024 * 1024;
+const MAX_MERGED_CACHE_BYTES = 24 * 1024 * 1024;
+const MAX_FULL_SURAH_CACHE_BYTES = 96 * 1024 * 1024;
 
 // Verified CORS-enabled EveryAyah mirrors (Access-Control-Allow-Origin: *) for every
 // cdn.islamic.network reciter in the library, allowing direct browser playback & export
@@ -203,6 +209,55 @@ function setBoundedCache<T>(map: Map<string, T>, key: string, value: T, maxSize:
   map.set(key, value);
 }
 
+function estimateAudioBytes(entry: AudioBuffer | DecodedSlideAudio | 'unavailable'): number {
+  if (entry === 'unavailable') return 0;
+  const buf = 'buf' in entry ? entry.buf : entry;
+  return buf.length * buf.numberOfChannels * 4;
+}
+
+function setByteBoundedCache<T extends AudioBuffer | DecodedSlideAudio | 'unavailable'>(
+  map: Map<string, T>,
+  key: string,
+  value: T,
+  maxEntries: number,
+  maxBytes: number
+) {
+  const incomingBytes = estimateAudioBytes(value);
+  if (incomingBytes > maxBytes) {
+    // Still drop any existing stale entry, but refuse to pin oversized PCM buffers in RAM
+    map.delete(key);
+    return;
+  }
+  if (map.has(key)) {
+    map.delete(key);
+  }
+  let totalBytes = 0;
+  for (const existing of map.values()) {
+    totalBytes += estimateAudioBytes(existing);
+  }
+  while (map.size >= maxEntries || totalBytes + incomingBytes > maxBytes) {
+    const oldestKey = map.keys().next().value;
+    if (!oldestKey) break;
+    const oldest = map.get(oldestKey);
+    if (oldest) totalBytes -= estimateAudioBytes(oldest);
+    map.delete(oldestKey);
+  }
+  map.set(key, value);
+}
+
+/**
+ * Releases cached decoded PCM AudioBuffers to prevent browser OOM ("Aw, Snap!") crashes
+ * on phones, tablets, and low-memory laptops.
+ */
+export function releaseAudioMemoryCaches(aggressive = false): void {
+  decodedFullSurahCache.clear();
+  if (aggressive) {
+    decodedBufferCache.clear();
+    decodedSliceCache.clear();
+    decodedMergedCache.clear();
+  }
+}
+
 function touchCache<T>(map: Map<string, T>, key: string, value: T) {
   map.delete(key);
   map.set(key, value);
@@ -311,7 +366,13 @@ export async function getOrDecodeAudioBuffer(
           const buf = await ctx.decodeAudioData(arr);
 
           if (canShareInFlight) {
-            setBoundedCache(decodedBufferCache, cacheKey, buf, MAX_BUFFER_CACHE);
+            setByteBoundedCache(
+              decodedBufferCache,
+              cacheKey,
+              buf,
+              MAX_BUFFER_CACHE,
+              MAX_BUFFER_CACHE_BYTES
+            );
           }
           return buf;
         } catch (err: any) {
@@ -398,7 +459,13 @@ async function getDecodedFullSurahBuffer(
         if (signal?.aborted) return null;
         const buf = await targetCtx.decodeAudioData(arr);
         if (canShareInFlight) {
-          setBoundedCache(decodedFullSurahCache, url, buf, MAX_FULL_SURAH_CACHE);
+          setByteBoundedCache(
+            decodedFullSurahCache,
+            url,
+            buf,
+            MAX_FULL_SURAH_CACHE,
+            MAX_FULL_SURAH_CACHE_BYTES
+          );
         }
         return buf;
       } catch {
@@ -514,7 +581,13 @@ async function getDecodedMp3QuranSlice(
 
           const decoded: DecodedSlideAudio = { buf, bufferOffsetSec };
           if (canShareInFlight) {
-            setBoundedCache(decodedSliceCache, sliceUrl, decoded, MAX_SLICE_CACHE);
+            setByteBoundedCache(
+              decodedSliceCache,
+              sliceUrl,
+              decoded,
+              MAX_SLICE_CACHE,
+              MAX_SLICE_CACHE_BYTES
+            );
           }
           return decoded;
         } catch {
@@ -532,7 +605,13 @@ async function getDecodedMp3QuranSlice(
       const clientDecoded = await getClientSideMp3QuranSlice(url, qStart, qEnd, ctx, signal);
       if (clientDecoded) {
         if (canShareInFlight) {
-          setBoundedCache(decodedSliceCache, sliceUrl, clientDecoded, MAX_SLICE_CACHE);
+          setByteBoundedCache(
+            decodedSliceCache,
+            sliceUrl,
+            clientDecoded,
+            MAX_SLICE_CACHE,
+            MAX_SLICE_CACHE_BYTES
+          );
         }
         return clientDecoded;
       }
@@ -670,7 +749,13 @@ export async function getDecodedSlideAudio(
       if (!merged) return null;
       const result: DecodedSlideAudio = { buf: merged, bufferOffsetSec: 0 };
       if (canShareInFlight) {
-        setBoundedCache(decodedMergedCache, cacheKey, result, MAX_MERGED_CACHE);
+        setByteBoundedCache(
+          decodedMergedCache,
+          cacheKey,
+          result,
+          MAX_MERGED_CACHE,
+          MAX_MERGED_CACHE_BYTES
+        );
       }
       return result;
     })().finally(() => {
@@ -1079,12 +1164,12 @@ async function measureSingleAudioWindow(
   const buf = await getOrDecodeAudioBuffer(url);
   if (buf) {
     const exactWindow = measureAudioBufferActiveWindow(buf, 0.045, paddingSec);
-    measuredWindowCache.set(cacheKey, exactWindow);
+    setBoundedCache(measuredWindowCache, cacheKey, exactWindow, MAX_MEASURED_WINDOW_CACHE);
     return exactWindow;
   }
 
   if (isDecodedAudioMarkedUnavailable(url)) {
-    measuredWindowCache.set(cacheKey, 'unavailable');
+    setBoundedCache(measuredWindowCache, cacheKey, 'unavailable', MAX_MEASURED_WINDOW_CACHE);
     return 'unavailable';
   }
 
@@ -1096,11 +1181,11 @@ async function measureSingleAudioWindow(
       endSec: dur,
       durationSec: dur,
     };
-    measuredWindowCache.set(cacheKey, win);
+    setBoundedCache(measuredWindowCache, cacheKey, win, MAX_MEASURED_WINDOW_CACHE);
     return win;
   }
   if (meta?.status === 'error') {
-    measuredWindowCache.set(cacheKey, 'unavailable');
+    setBoundedCache(measuredWindowCache, cacheKey, 'unavailable', MAX_MEASURED_WINDOW_CACHE);
     return 'unavailable';
   }
   return null;

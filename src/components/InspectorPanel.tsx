@@ -52,6 +52,7 @@ import {
   resolveSlidesAudioForReciter,
 } from '../data/quranLibrary';
 import { AppLanguage, Translations, getLanguageMeta, isRtlLanguage } from '../data/i18n';
+import { resolveCitationFontSpec } from '../services/canvasRenderer';
 import { ScrollFadeSelect, ScrollFadeSelectOption } from './ScrollFadeSelect';
 import {
   SlidingSegmentedControl,
@@ -1844,6 +1845,15 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         },
                         activeFmt
                       );
+                      const hasRtlPreview =
+                        /[\u0590-\u05FF\u0600-\u06FF\u0750-\u077F\u0780-\u07BF\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(
+                          previewSample
+                        );
+                      const previewFont = resolveCitationFontSpec(
+                        project.typography,
+                        activeFmt,
+                        hasRtlPreview
+                      );
                       return (
                         <div className="rounded-lg bg-gradient-to-br from-[#0F131C] to-[#171D2B] border border-white/10 px-3 py-2.5 flex flex-col items-center justify-center gap-1">
                           <span className="text-[10px] font-medium uppercase tracking-wider text-zinc-400 self-start">
@@ -1856,8 +1866,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                                 style={{
                                   color: project.typography.accentColor,
                                   borderColor: project.typography.accentColor,
+                                  fontFamily: previewFont.fontFamily,
+                                  fontWeight: previewFont.fontWeight,
                                 }}
-                                className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold bg-[#0A0E16]/75 border border-current/40 max-w-full truncate"
+                                className="inline-flex items-center px-3 py-1 rounded-full text-[11px] bg-[#0A0E16]/75 border border-current/40 max-w-full truncate"
                               >
                                 {previewSample}
                               </span>
@@ -1870,8 +1882,12 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                                 />
                                 <span
                                   dir={activeFmt === 'arabic' ? 'rtl' : 'ltr'}
-                                  style={{ color: project.typography.accentColor }}
-                                  className="text-[11px] font-semibold truncate"
+                                  style={{
+                                    color: project.typography.accentColor,
+                                    fontFamily: previewFont.fontFamily,
+                                    fontWeight: previewFont.fontWeight,
+                                  }}
+                                  className="text-[11px] truncate"
                                 >
                                   {previewSample}
                                 </span>
@@ -1884,8 +1900,12 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                             ) : (
                               <span
                                 dir={activeFmt === 'arabic' ? 'rtl' : 'ltr'}
-                                style={{ color: project.typography.accentColor }}
-                                className="text-[11px] font-semibold truncate max-w-full"
+                                style={{
+                                  color: project.typography.accentColor,
+                                  fontFamily: previewFont.fontFamily,
+                                  fontWeight: previewFont.fontWeight,
+                                }}
+                                className="text-[11px] truncate max-w-full"
                               >
                                 {previewSample}
                               </span>

@@ -314,7 +314,7 @@ export function App() {
   // Apply Dark/Light class to <html>, sync square SVG favicon logo, and persist preferences
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
-    const svgFaviconHref = theme === 'dark' ? '/favicon.svg' : '/favicon-light.svg';
+    const svgFaviconHref = '/favicon.svg';
     let svgIcon = document.querySelector<HTMLLinkElement>('link[rel="icon"][type="image/svg+xml"]');
     if (!svgIcon) {
       svgIcon = document.createElement('link');
