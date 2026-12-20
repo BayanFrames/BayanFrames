@@ -40,7 +40,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         : 'stroke-[#1A1C28]'
       : borderless
       ? 'stroke-[#1A1C28] dark:stroke-[#F2F2F4]'
-      : 'stroke-[#F2F2F4] dark:stroke-[#1A1C28]';
+      : 'stroke-[#F2F2F4]';
 
   const goldFillClass =
     variant === 'dark'
@@ -53,7 +53,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         : 'fill-[#C9953F]'
       : borderless
       ? 'fill-[#C9953F] dark:fill-[#D8AE5A]'
-      : 'fill-[#D8AE5A] dark:fill-[#C9953F]';
+      : 'fill-[#D8AE5A]';
 
   // Exact 8-point Rub el Hizb octagram (44/111 width = 34.9 in 120u, hole 15/111 = 11.9 diameter -> r=5.95)
   const starPathD =
@@ -132,11 +132,9 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   }
 
   const containerSurfaceClass =
-    variant === 'dark'
-      ? 'bg-[#111520] ring-1 ring-[#282C38]'
-      : variant === 'light'
+    variant === 'light'
       ? 'bg-[#F8F9FD] ring-1 ring-[#E5E6EA]'
-      : 'bg-[#111520] dark:bg-[#F8F9FD] ring-1 ring-[#282C38] dark:ring-[#E5E6EA]';
+      : 'bg-[#111520] ring-1 ring-[#282C38]';
 
   return (
     <span

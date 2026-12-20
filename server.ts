@@ -2577,9 +2577,15 @@ async function startServer() {
   }
 
   function resolveSuggestionsOwnerEmail(): string {
-    return String(process.env.SUGGESTIONS_TO_EMAIL || process.env.ADMIN_EMAIL || "")
-      .trim()
-      .toLowerCase();
+    return (
+      String(
+        process.env.SUGGESTIONS_TO_EMAIL ||
+          process.env.ADMIN_EMAIL ||
+          "bayanframes@gmail.com"
+      )
+        .trim()
+        .toLowerCase() || "bayanframes@gmail.com"
+    );
   }
 
   const SUGGESTION_CATEGORIES = new Set(["feature", "reciter", "design", "bug"]);
@@ -2759,6 +2765,7 @@ async function startServer() {
     return res.status(201).json({
       ok: true,
       id: entry.id,
+      recipientEmail: recipientEmail || "bayanframes@gmail.com",
       deliveredVia,
       suggestion: {
         id: entry.id,

@@ -383,6 +383,8 @@ export async function completePasswordReset(payload: {
   return data.message;
 }
 
+export const SUGGESTIONS_EMAIL = 'bayanframes@gmail.com';
+
 export type SuggestionCategory = 'feature' | 'reciter' | 'design' | 'bug';
 
 export interface SuggestionItem {
@@ -399,13 +401,88 @@ export async function submitSuggestion(payload: {
   message: string;
   contact?: string;
   consentAccepted: boolean;
-}): Promise<{ id: string; deliveredVia: string[]; suggestion: SuggestionItem }> {
-  return securePost<{
-    ok: boolean;
-    id: string;
-    deliveredVia: string[];
-    suggestion: SuggestionItem;
-  }>('/api/suggestions', payload);
+}): Promise<{
+  id: string;
+  deliveredVia: string[];
+  recipientEmail: string;
+  suggestion: SuggestionItem;
+}> {
+  try {
+    const res = await securePost<{
+      ok: boolean;
+      id: string;
+      deliveredVia: string[];
+      recipientEmail?: string;
+      suggestion: SuggestionItem;
+    }>('/api/suggestions', payload);
+    return {
+      id: res.id,
+      deliveredVia: Array.isArray(res.deliveredVia) ? res.deliveredVia : [],
+      recipientEmail: res.recipientEmail || SUGGESTIONS_EMAIL,
+      suggestion: res.suggestion,
+    };
+  } catch (err: any) {
+    // On static/serverless hosts where /api/auth/csrf isn't deployed, POST directly to /api/suggestions
+    const msg = String(err?.message || '');
+    const isMissingCsrf =
+      msg.includes('security token') || msg.includes('404') || msg.includes('405');
+    if (isMissingCsrf) {
+      try {
+        const authHeader = await getFirebaseAuthHeader().catch(() => ({}));
+        const directRes = await fetch('/api/suggestions', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            ...authHeader,
+          },
+          body: JSON.stringify(payload),
+        });
+        if (directRes.ok) {
+          const data = (await directRes.json().catch(() => ({}))) as {
+            id?: string;
+            deliveredVia?: string[];
+            recipientEmail?: string;
+            suggestion?: SuggestionItem;
+          };
+          const createdAt = new Date().toISOString();
+          const id = data.id || `sug_${Date.now().toString(36)}`;
+          const deliveredVia = Array.isArray(data.deliveredVia) ? data.deliveredVia : [];
+          return {
+            id,
+            deliveredVia,
+            recipientEmail: data.recipientEmail || SUGGESTIONS_EMAIL,
+            suggestion: data.suggestion || {
+              id,
+              category: payload.category,
+              message: payload.message,
+              contact: payload.contact,
+              createdAt,
+              deliveredVia,
+            },
+          };
+        }
+      } catch {
+        // Fall through to client mailto handoff
+      }
+      const createdAt = new Date().toISOString();
+      const id = `sug_mailto_${Date.now().toString(36)}`;
+      return {
+        id,
+        deliveredVia: ['mailto'],
+        recipientEmail: SUGGESTIONS_EMAIL,
+        suggestion: {
+          id,
+          category: payload.category,
+          message: payload.message,
+          contact: payload.contact,
+          createdAt,
+          deliveredVia: ['mailto'],
+        },
+      };
+    }
+    throw err;
+  }
 }
 
 export async function exportMyData(): Promise<Record<string, unknown>> {
