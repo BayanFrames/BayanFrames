@@ -147,6 +147,22 @@ export const RECITERS: ReciterOption[] = [
   { id: 'mq_abdullah_bukhari', name: 'Abdullah Bukhari', arabicName: 'عبدالله بخاري', style: 'Partial Timed', riwayah: "Hafs 'an Asim", source: 'mp3quran-timed', edition: 'abdullah-bukhari', mp3quranReadId: 281, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/abdullah-bukhari/r1/', bitrate: 128, availableSurahs: [1,2,36,37,38,39,40,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114] },
   { id: 'mq_lafi_oni', name: 'Lafi Al-Oni', arabicName: 'لافي العوني', style: 'Partial Timed', riwayah: "Hafs 'an Asim", source: 'mp3quran-timed', edition: 'lafi-oni', mp3quranReadId: 85, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/lafi-oni/r1/', bitrate: 128, availableSurahs: [3,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,27,28,29,30,31,32,33,35,36,37,38,39,40,41,42,43,44,45,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114] },
   { id: 'mq_warsh_hicham_lharraz', name: 'Hicham Lharraz (Warsh)', arabicName: 'هشام الهراز (ورش)', style: 'Moroccan Warsh', riwayah: "Warsh 'an Nafi'", source: 'mp3quran-timed', edition: 'hicham-lharraz-warsh', mp3quranReadId: 317, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/hicham-lharraz/r1/', bitrate: 128 },
+
+  // Additional Verified MP3Quran Timed Reciters (Hafs, Al-Douri & Qaloon)
+  { id: 'mq_muhammad_luhaidan', name: 'Muhammad Al-Luhaidan', arabicName: 'محمد اللحيدان', style: 'Timed Murattal', riwayah: "Hafs 'an Asim", source: 'mp3quran-timed', edition: 'muhammad-luhaidan', mp3quranReadId: 107, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/', bitrate: 128 },
+  { id: 'mq_badr_turki', name: 'Badr bin Muhammad Al-Turki', arabicName: 'بدر بن محمد التركي', style: 'Haramain Timed', riwayah: "Hafs 'an Asim", source: 'mp3quran-timed', edition: 'badr-turki', mp3quranReadId: 254, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/badr-turki/r1/', bitrate: 128 },
+  { id: 'mq_noreen_siddiq', name: 'Noreen Mohammad Siddiq (Al-Douri)', arabicName: 'نورين محمد صديق (الدوري)', style: 'Sudanese Al-Douri', riwayah: "Al-Douri 'an Abi Amr", source: 'mp3quran-timed', edition: 'noreen-siddiq', mp3quranReadId: 138, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/noreen-siddiq/r1/', bitrate: 128 },
+  { id: 'mq_waleed_naehi', name: 'Waleed Al-Naehi (Qaloon)', arabicName: 'وليد النائحي (قالون)', style: 'Timed Qaloon', riwayah: "Qaloon 'an Nafi'", source: 'mp3quran-timed', edition: 'waleed-naehi', mp3quranReadId: 91, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/waleed-naehi/r1/', bitrate: 128 },
+  { id: 'mq_muhammad_faqih', name: 'Muhammad Al-Faqih', arabicName: 'محمد الفقيه', style: 'Timed Murattal', riwayah: "Hafs 'an Asim", source: 'mp3quran-timed', edition: 'muhammad-faqih', mp3quranReadId: 10906, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/muhammad-faqih/r1/', bitrate: 128 },
+  { id: 'mq_abdulrahman_badr', name: 'Abdulrahman bin Abdulrazzaq Al-Badr', arabicName: 'عبدالرحمن بن عبدالرزاق البدر', style: 'Timed Murattal', riwayah: "Hafs 'an Asim", source: 'mp3quran-timed', edition: 'abdulrahman-badr', mp3quranReadId: 10913, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/abdulrahman-badr/r1/', bitrate: 128 },
+  { id: 'mq_mustafa_azzawi', name: 'Mustafa Raad Al-Azzawi', arabicName: 'مصطفى رعد العزاوي', style: 'Timed Murattal', riwayah: "Hafs 'an Asim", source: 'mp3quran-timed', edition: 'mustafa-azzawi', mp3quranReadId: 127, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/mustafa-azzawi/r1/', bitrate: 128 },
+  { id: 'mq_moeedh_harthi', name: 'Moeedh Al-Harthi', arabicName: 'معيض الحارثي', style: 'Timed Murattal', riwayah: "Hafs 'an Asim", source: 'mp3quran-timed', edition: 'moeedh-harthi', mp3quranReadId: 197, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/moeedh-harthi/r1/', bitrate: 128 },
+  { id: 'mq_mahmood_rifai', name: 'Mahmood Al-Rifai', arabicName: 'محمود الرفاعي', style: 'Timed Murattal', riwayah: "Hafs 'an Asim", source: 'mp3quran-timed', edition: 'mahmoud-rifai', mp3quranReadId: 165, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/mahmoud-rifai/r1/', bitrate: 128 },
+  { id: 'mq_mohammed_osman_khan', name: 'Mohammed Osman Khan', arabicName: 'محمد عثمان خان', style: 'Timed Murattal', riwayah: "Hafs 'an Asim", source: 'mp3quran-timed', edition: 'muhammad-khan', mp3quranReadId: 206, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/muhammad-khan/r1/', bitrate: 128 },
+  { id: 'mq_islam_sobhi', name: 'Islam Sobhi', arabicName: 'إسلام صبحي', style: 'Partial Timed', riwayah: "Hafs 'an Asim", source: 'mp3quran-timed', edition: 'islam-sobhi', mp3quranReadId: 253, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/islam-sobhi/r1/', bitrate: 128, availableSurahs: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,38,41,42,43,44,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114] },
+  { id: 'mq_majed_enezi', name: 'Majed Al-Enezi', arabicName: 'ماجد العنزي', style: 'Partial Timed', riwayah: "Hafs 'an Asim", source: 'mp3quran-timed', edition: 'majed-anazi', mp3quranReadId: 100, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/majed-anazi/r1/', bitrate: 128, availableSurahs: [1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114] },
+  { id: 'mq_hazza_balushi', name: 'Hazza Al-Balushi', arabicName: 'هزاع البلوشي', style: 'Partial Timed', riwayah: "Hafs 'an Asim", source: 'mp3quran-timed', edition: 'hazza-balushi', mp3quranReadId: 231, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/hazza-balushi/r1/', bitrate: 128, availableSurahs: [1,6,8,12,13,14,15,17,18,19,20,21,22,25,29,30,31,32,34,35,36,37,38,39,40,41,42,43,44,45,46,47,49,50,51,52,53,54,55,56,57,61,63,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114] },
+  { id: 'mq_salman_otaibi', name: 'Salman Al-Otaibi', arabicName: 'سلمان العتيبي', style: 'Partial Timed', riwayah: "Hafs 'an Asim", source: 'mp3quran-timed', edition: 'salman-otaibi', mp3quranReadId: 240, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/salman-otaibi/r1/', bitrate: 128, availableSurahs: [1,2,3,10,11,14,19,23,25,32,36,38,39,40,46,48,50,52,55,56,58,59,61,62,63,64,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114] },
 ];
 
 export function isSurahAvailableForReciter(
@@ -802,6 +818,7 @@ interface Mp3QuranTimingEntry {
 }
 
 const mp3QuranTimingCache = new Map<string, Promise<Mp3QuranTimingEntry[]>>();
+let ayatTimingEndpointMissing = false;
 
 async function fetchMp3QuranSurahTiming(
   surahNumber: number,
@@ -812,16 +829,26 @@ async function fetchMp3QuranSurahTiming(
   if (existing) return existing;
 
   const task = (async () => {
-    const urls = [
-      `/api/ayat-timing?surah=${surahNumber}&read=${readId}`,
-      `https://www.mp3quran.net/api/v3/ayat_timing?surah=${surahNumber}&read=${readId}`,
-    ];
+    const urls = ayatTimingEndpointMissing
+      ? [`https://www.mp3quran.net/api/v3/ayat_timing?surah=${surahNumber}&read=${readId}`]
+      : [
+          `/api/ayat-timing?surah=${surahNumber}&read=${readId}`,
+          `https://www.mp3quran.net/api/v3/ayat_timing?surah=${surahNumber}&read=${readId}`,
+        ];
     for (const url of urls) {
+      const isProxy = url.startsWith('/api/ayat-timing');
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
           const res = await fetch(url, {
             signal: AbortSignal.timeout(15000),
           });
+          if (isProxy && (res.status === 404 || res.status === 405 || res.status === 501)) {
+            const ct = (res.headers.get('content-type') || '').toLowerCase();
+            if (!ct.includes('application/json')) {
+              ayatTimingEndpointMissing = true;
+              break;
+            }
+          }
           if (!res.ok) {
             if (res.status >= 500 || res.status === 429) {
               await new Promise((r) => setTimeout(r, 350));

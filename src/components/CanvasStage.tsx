@@ -35,6 +35,7 @@ import {
   getDecodedSlideAudio,
   getOrDecodeAudioBuffer,
   getSharedAudioContext,
+  isFullSurahMp3QuranUrl,
   isSlideAudioMarkedUnavailable,
 } from '../services/audioTiming';
 import { AppLanguage, Translations } from '../data/i18n';
@@ -415,21 +416,48 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     }
   }, [audioMuted, project.audio.mode, project.audio.volume]);
 
-  // Background pre-decode active + next 3 slides (or custom audio) so Play & transitions are instant and gapless
+  // Background pre-decode active + upcoming slides so Play & transitions are smooth
+  // without downloading/decoding full-surah MP3Quran audio while simply browsing reciters.
+  const lookaheadCount = isPlaying ? 3 : 2;
+  const lookaheadSignature = useMemo(() => {
+    if (project.audio.mode === 'custom') return `custom:${project.audio.customAudioUrl || ''}`;
+    if (project.audio.mode !== 'reciter') return 'none';
+    const idx = Math.max(0, activeAtPlayhead.slideIndex);
+    return project.slides
+      .slice(idx, idx + lookaheadCount)
+      .map(
+        (s) =>
+          `${s.audioUrl || ''}|${s.audioStartSec ?? ''}|${s.audioEndSec ?? ''}|${(
+            s.extraAudioUrls || []
+          ).join(',')}`
+      )
+      .join(';');
+  }, [
+    project.audio.mode,
+    project.audio.customAudioUrl,
+    project.slides,
+    activeAtPlayhead.slideIndex,
+    lookaheadCount,
+  ]);
+
   useEffect(() => {
     if (project.audio.mode === 'custom' && project.audio.customAudioUrl) {
-      void getOrDecodeAudioBuffer(project.audio.customAudioUrl);
+      if (isPlaying) {
+        void getOrDecodeAudioBuffer(project.audio.customAudioUrl);
+      }
       return;
     }
     if (project.audio.mode !== 'reciter') return;
     const idx = Math.max(0, activeAtPlayhead.slideIndex);
-    const lookaheadSlides = project.slides.slice(idx, idx + 4);
+    const lookaheadSlides = project.slides.slice(idx, idx + lookaheadCount);
     for (const slide of lookaheadSlides) {
-      if (slide.audioUrl && !isSlideAudioMarkedUnavailable(slide)) {
-        void getDecodedSlideAudio(slide);
-      }
+      if (!slide.audioUrl || isSlideAudioMarkedUnavailable(slide)) continue;
+      // Full-surah MP3Quran clips can trigger large downloads on static hosts; wait until Play
+      if (!isPlaying && isFullSurahMp3QuranUrl(slide.audioUrl)) continue;
+      void getDecodedSlideAudio(slide);
     }
-  }, [activeAtPlayhead.slideIndex, project.audio.mode, project.audio.customAudioUrl, project.slides]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lookaheadSignature, isPlaying, project.audio.mode, project.audio.customAudioUrl]);
 
   // Stop Web Audio on unmount
   useEffect(() => {

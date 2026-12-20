@@ -162,7 +162,7 @@ export function resolvePreferredAudioUrl(url: string): string {
   return getAudioFetchCandidates(url)[0] || url;
 }
 
-function isFullSurahMp3QuranUrl(url?: string): boolean {
+export function isFullSurahMp3QuranUrl(url?: string): boolean {
   return Boolean(url && url.includes('cdn.mp3quran.net'));
 }
 
@@ -1191,29 +1191,167 @@ async function measureSingleAudioWindow(
   return null;
 }
 
+export interface MeasureSlidesOptions {
+  /** Return true to stop remaining batches immediately when the user switches Surah or reciter. */
+  shouldCancel?: () => boolean;
+  /**
+   * When true, fetches & decodes MP3Quran slices to refine waveform boundaries.
+   * Defaults to false so Surah loads and MP3Quran reciter switches apply authoritative
+   * `ayat_timing` bounds instantaneously with zero decoding lag.
+   */
+  refineMp3QuranWaveforms?: boolean;
+  /**
+   * Maximum number of uncached single/multi-clip slides to decode automatically in the background.
+   * Explicit manual "Sync to Qari" passes Infinity.
+   */
+  maxAutoMeasureCount?: number;
+  /** Optional progressive update callback called with newly updated slides after each batch. */
+  onBatchProgress?: (updatedSlides: QuranSlide[]) => void;
+}
+
+export interface VerifyAvailabilityOptions {
+  shouldCancel?: () => boolean;
+  maxChecks?: number;
+}
+
+function isSlideCachedForSync(
+  slide: Pick<QuranSlide, 'audioUrl' | 'extraAudioUrls' | 'audioStartSec' | 'audioEndSec'>,
+  paddingSec: number
+): boolean {
+  if (!slide.audioUrl) return false;
+  if (slide.extraAudioUrls && slide.extraAudioUrls.length > 0) {
+    const key = [slide.audioUrl, ...slide.extraAudioUrls].join('|');
+    return decodedMergedCache.has(key);
+  }
+  const cacheKey = `${slide.audioUrl}|${paddingSec}`;
+  return measuredWindowCache.has(cacheKey) || decodedBufferCache.has(slide.audioUrl);
+}
+
+function applySlideOutcome(
+  slide: QuranSlide,
+  res:
+    | { kind: 'ok'; dur: number; startSec: number; endSec: number; clearMergeRange?: boolean }
+    | { kind: 'unavailable' }
+    | null
+): QuranSlide {
+  if (!res) return slide;
+  if (res.kind === 'unavailable') {
+    const {
+      audioStartSec: _a,
+      audioEndSec: _b,
+      audioUrl: _u,
+      extraAudioUrls: _ex,
+      audioMergeRange: _mr,
+      ...rest
+    } = slide;
+    return {
+      ...rest,
+      audioUnavailableReason: 'verse-not-recorded',
+    };
+  }
+  const { audioUnavailableReason: _r, ...rest } = slide;
+  if (res.clearMergeRange) {
+    delete rest.audioMergeRange;
+  }
+  return {
+    ...rest,
+    audioStartSec: res.startSec,
+    audioEndSec: res.endSec,
+    durationSec: res.dur,
+  };
+}
+
 export async function measureSlidesRecitationDurations(
   slides: QuranSlide[],
-  paddingSec = 0.08
+  paddingSec = 0.08,
+  options?: MeasureSlidesOptions
 ): Promise<QuranSlide[]> {
   type SlideOutcome =
     | { kind: 'ok'; dur: number; startSec: number; endSec: number; clearMergeRange?: boolean }
     | { kind: 'unavailable' }
     | null;
 
+  const shouldCancel = options?.shouldCancel;
+  const refineMp3Quran = Boolean(options?.refineMp3QuranWaveforms);
+  const maxAutoMeasure = options?.maxAutoMeasureCount ?? Number.POSITIVE_INFINITY;
+  const onBatchProgress = options?.onBatchProgress;
+
   const results: SlideOutcome[] = new Array(slides.length).fill(null);
 
-  const hasFullSurahMp3Quran = slides.some((s) => isFullSurahMp3QuranUrl(s.audioUrl));
-  const CONCURRENCY = hasFullSurahMp3Quran ? 2 : 3;
-  for (let start = 0; start < slides.length; start += CONCURRENCY) {
-    const batch = slides.slice(start, start + CONCURRENCY);
+  // Fast path: populate MP3Quran slides directly from authoritative ayat_timing bounds
+  // without downloading or decoding full-surah audio unless explicit refinement was requested.
+  const indicesToMeasure: number[] = [];
+  const instantUpdated: QuranSlide[] = [];
+
+  for (let idx = 0; idx < slides.length; idx++) {
+    const slide = slides[idx];
+    if (!slide.audioUrl) continue;
+
+    if (isFullSurahMp3QuranUrl(slide.audioUrl) && hasValidAudioBounds(slide)) {
+      if (!refineMp3Quran) {
+        if (isSlideAudioMarkedUnavailable(slide)) {
+          results[idx] = { kind: 'unavailable' };
+        } else {
+          const spanStart = slide.audioStartSec!;
+          const spanEnd = slide.audioEndSec!;
+          const rawSpan = Math.max(0.5, spanEnd - spanStart);
+          const effectiveDur = slide.audioMergeRange
+            ? Math.max(
+                0.5,
+                Math.round(rawSpan * Math.max(0.05, slide.audioMergeRange[1] - slide.audioMergeRange[0]) * 1000) /
+                  1000
+              )
+            : Math.max(0.5, Math.round(rawSpan * 1000) / 1000);
+          results[idx] = {
+            kind: 'ok',
+            startSec: Math.round(spanStart * 1000) / 1000,
+            endSec: Math.round(Math.max(spanStart + 0.5, spanEnd) * 1000) / 1000,
+            dur: effectiveDur,
+            clearMergeRange: false,
+          };
+        }
+        instantUpdated.push(applySlideOutcome(slide, results[idx]));
+        continue;
+      }
+    }
+
+    indicesToMeasure.push(idx);
+  }
+
+  if (instantUpdated.length > 0 && onBatchProgress && !shouldCancel?.()) {
+    onBatchProgress(instantUpdated);
+  }
+
+  const hasMp3QuranToRefine =
+    refineMp3Quran && indicesToMeasure.some((idx) => isFullSurahMp3QuranUrl(slides[idx].audioUrl));
+  const CONCURRENCY = hasMp3QuranToRefine ? 2 : 3;
+  let uncachedDispatched = 0;
+
+  // Keep cached slides always eligible while capping uncached background downloads on long Surahs.
+  const scheduledIndices: number[] = [];
+  for (const idx of indicesToMeasure) {
+    const slide = slides[idx];
+    const isCached = isSlideCachedForSync(slide, paddingSec);
+    if (isCached || uncachedDispatched < maxAutoMeasure) {
+      scheduledIndices.push(idx);
+      if (!isCached) uncachedDispatched++;
+    }
+  }
+
+  for (let start = 0; start < scheduledIndices.length; start += CONCURRENCY) {
+    if (shouldCancel?.()) {
+      break;
+    }
+    const batchIndices = scheduledIndices.slice(start, start + CONCURRENCY);
     const batchResults = await Promise.all(
-      batch.map(async (slide, batchOffset): Promise<SlideOutcome> => {
-        if (!slide.audioUrl) return null;
-        const idx = start + batchOffset;
+      batchIndices.map(async (idx): Promise<SlideOutcome> => {
+        const slide = slides[idx];
+        if (!slide.audioUrl || shouldCancel?.()) return null;
 
         // 1. MP3Quran full-surah slices via server-side PCM WAV slicer + waveform refinement
         if (isFullSurahMp3QuranUrl(slide.audioUrl) && hasValidAudioBounds(slide)) {
           const decoded = await getDecodedSlideAudio(slide);
+          if (shouldCancel?.()) return null;
           if (decoded) {
             const { buf, bufferOffsetSec } = decoded;
             const prevSlide = slides[idx - 1];
@@ -1291,6 +1429,7 @@ export async function measureSlidesRecitationDurations(
           slide.audioMergeRange
         ) {
           const decoded = await getDecodedSlideAudio(slide);
+          if (shouldCancel?.()) return null;
           if (decoded) {
             if (slide.audioMergeRange) {
               const refinedMerged = refineMergedSubrangeWindow(
@@ -1324,6 +1463,7 @@ export async function measureSlidesRecitationDurations(
 
         // 3. Regular single-clip audio (EveryAyah / Islamic Network)
         const measured = await measureSingleAudioWindow(slide.audioUrl, paddingSec);
+        if (shouldCancel?.()) return null;
         if (measured === 'unavailable') {
           return { kind: 'unavailable' };
         }
@@ -1336,39 +1476,31 @@ export async function measureSlidesRecitationDurations(
         };
       })
     );
+
+    if (shouldCancel?.()) {
+      break;
+    }
+
+    const batchUpdated: QuranSlide[] = [];
     batchResults.forEach((res, offset) => {
-      results[start + offset] = res;
+      const idx = batchIndices[offset];
+      results[idx] = res;
+      if (res) {
+        batchUpdated.push(applySlideOutcome(slides[idx], res));
+      }
     });
+
+    if (batchUpdated.length > 0 && onBatchProgress) {
+      onBatchProgress(batchUpdated);
+    }
+
+    // Yield briefly between batches so scrolling, clicks, and canvas preview stay responsive.
+    if (start + CONCURRENCY < scheduledIndices.length) {
+      await new Promise((r) => setTimeout(r, 0));
+    }
   }
 
-  return slides.map((slide, idx) => {
-    const res = results[idx];
-    if (!res) return slide;
-    if (res.kind === 'unavailable') {
-      const {
-        audioStartSec: _a,
-        audioEndSec: _b,
-        audioUrl: _u,
-        extraAudioUrls: _ex,
-        audioMergeRange: _mr,
-        ...rest
-      } = slide;
-      return {
-        ...rest,
-        audioUnavailableReason: 'verse-not-recorded',
-      };
-    }
-    const { audioUnavailableReason: _r, ...rest } = slide;
-    if (res.clearMergeRange) {
-      delete rest.audioMergeRange;
-    }
-    return {
-      ...rest,
-      audioStartSec: res.startSec,
-      audioEndSec: res.endSec,
-      durationSec: res.dur,
-    };
-  });
+  return slides.map((slide, idx) => applySlideOutcome(slide, results[idx]));
 }
 
 /**
@@ -1376,8 +1508,11 @@ export async function measureSlidesRecitationDurations(
  * ayahs as unrecorded without altering custom durations.
  */
 export async function verifySlidesAudioAvailability(
-  slides: QuranSlide[]
+  slides: QuranSlide[],
+  options?: VerifyAvailabilityOptions
 ): Promise<QuranSlide[]> {
+  const shouldCancel = options?.shouldCancel;
+  const maxChecks = options?.maxChecks ?? Number.POSITIVE_INFINITY;
   const checkedUrls = new Map<string, boolean>();
   const urlSet = new Set<string>();
   for (const s of slides) {
@@ -1392,14 +1527,17 @@ export async function verifySlidesAudioAvailability(
         }
       }
     }
+    if (urlSet.size >= maxChecks) break;
   }
-  const uniqueUrls = Array.from(urlSet);
+  const uniqueUrls = Array.from(urlSet).slice(0, maxChecks);
 
   const CONCURRENCY = 6;
   for (let i = 0; i < uniqueUrls.length; i += CONCURRENCY) {
+    if (shouldCancel?.()) return slides;
     const batch = uniqueUrls.slice(i, i + CONCURRENCY);
     await Promise.all(
       batch.map(async (url) => {
+        if (shouldCancel?.()) return;
         if (isDecodedAudioMarkedUnavailable(url)) {
           checkedUrls.set(url, false);
           return;
@@ -1418,6 +1556,7 @@ export async function verifySlidesAudioAvailability(
         let sawRealUpstream = false;
         let allHardMissing = true;
         for (const candidateUrl of candidates) {
+          if (shouldCancel?.()) return;
           const isProxy = candidateUrl.startsWith('/api/audio-proxy');
           if (isProxy && audioProxyEndpointMissing) continue;
           try {
@@ -1444,6 +1583,8 @@ export async function verifySlidesAudioAvailability(
       })
     );
   }
+
+  if (shouldCancel?.()) return slides;
 
   return slides.map((s) => {
     if (!s.audioUrl || isFullSurahMp3QuranUrl(s.audioUrl)) return s;

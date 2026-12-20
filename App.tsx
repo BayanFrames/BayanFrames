@@ -386,38 +386,78 @@ export function App() {
   const [bgVideoError, setBgVideoError] = useState(false);
   const [watermarkImage, setWatermarkImage] = useState<HTMLImageElement | null>(null);
 
+  const mergeSlidesById = (
+    prevSlides: QuranSlide[],
+    updates: QuranSlide[],
+    includeDuration: boolean
+  ): QuranSlide[] => {
+    if (updates.length === 0) return prevSlides;
+    const byId = new Map<string, QuranSlide>();
+    for (const s of updates) byId.set(s.id, s);
+    let changed = false;
+    const next = prevSlides.map((cur) => {
+      const match = byId.get(cur.id);
+      if (!match) return cur;
+      const merged: QuranSlide = {
+        ...cur,
+        ...(includeDuration ? { durationSec: match.durationSec } : {}),
+        audioUrl: match.audioUrl,
+        extraAudioUrls: match.extraAudioUrls,
+        audioMergeRange: match.audioMergeRange,
+        audioStartSec: match.audioStartSec,
+        audioEndSec: match.audioEndSec,
+        audioUnavailableReason: match.audioUnavailableReason,
+      };
+      if (
+        merged.durationSec === cur.durationSec &&
+        merged.audioUrl === cur.audioUrl &&
+        merged.audioStartSec === cur.audioStartSec &&
+        merged.audioEndSec === cur.audioEndSec &&
+        merged.audioUnavailableReason === cur.audioUnavailableReason &&
+        merged.extraAudioUrls === cur.extraAudioUrls &&
+        merged.audioMergeRange === cur.audioMergeRange
+      ) {
+        return cur;
+      }
+      changed = true;
+      return merged;
+    });
+    return changed ? next : prevSlides;
+  };
+
   const syncSlidesToAudio = async (
     slidesInput?: QuranSlide[],
     expectedReciterId?: string,
-    existingRunId?: number
+    existingRunId?: number,
+    options?: { manual?: boolean }
   ) => {
     const targetSlides = slidesInput || project.slides;
     if (!targetSlides.some((s) => s.audioUrl)) return;
     const reciterGuard = expectedReciterId ?? project.audio.reciterId;
     const runId = existingRunId ?? ++audioSyncRunIdRef.current;
+    const isManual = Boolean(options?.manual);
+    const shouldCancel = () => runId !== audioSyncRunIdRef.current;
+
     setIsSyncingAudio(true);
     try {
-      const synced = await measureSlidesRecitationDurations(targetSlides, 0.08);
-      if (runId !== audioSyncRunIdRef.current) return;
+      const synced = await measureSlidesRecitationDurations(targetSlides, 0.08, {
+        shouldCancel,
+        refineMp3QuranWaveforms: isManual,
+        maxAutoMeasureCount: isManual ? Number.POSITIVE_INFINITY : 12,
+        onBatchProgress: (batchUpdates) => {
+          if (shouldCancel()) return;
+          setProject((prev) => {
+            if (prev.audio.reciterId !== reciterGuard) return prev;
+            const nextSlides = mergeSlidesById(prev.slides, batchUpdates, true);
+            return nextSlides === prev.slides ? prev : { ...prev, slides: nextSlides };
+          });
+        },
+      });
+      if (shouldCancel()) return;
       setProject((prev) => {
         if (prev.audio.reciterId !== reciterGuard) return prev;
-        return {
-          ...prev,
-          slides: prev.slides.map((cur) => {
-            const match = synced.find((s) => s.id === cur.id);
-            if (!match) return cur;
-            return {
-              ...cur,
-              durationSec: match.durationSec,
-              audioUrl: match.audioUrl,
-              extraAudioUrls: match.extraAudioUrls,
-              audioMergeRange: match.audioMergeRange,
-              audioStartSec: match.audioStartSec,
-              audioEndSec: match.audioEndSec,
-              audioUnavailableReason: match.audioUnavailableReason,
-            };
-          }),
-        };
+        const nextSlides = mergeSlidesById(prev.slides, synced, true);
+        return nextSlides === prev.slides ? prev : { ...prev, slides: nextSlides };
       });
     } finally {
       if (runId === audioSyncRunIdRef.current) {
@@ -445,22 +485,8 @@ export function App() {
         if (bootRunId !== audioSyncRunIdRef.current) return;
         setProject((prev) => {
           if (prev.audio.reciterId !== bootReciterId) return prev;
-          return {
-            ...prev,
-            slides: prev.slides.map((cur) => {
-              const match = resolved.find((s) => s.id === cur.id);
-              if (!match) return cur;
-              return {
-                ...cur,
-                audioUrl: match.audioUrl,
-                extraAudioUrls: match.extraAudioUrls,
-                audioMergeRange: match.audioMergeRange,
-                audioStartSec: match.audioStartSec,
-                audioEndSec: match.audioEndSec,
-                audioUnavailableReason: match.audioUnavailableReason,
-              };
-            }),
-          };
+          const nextSlides = mergeSlidesById(prev.slides, resolved, false);
+          return nextSlides === prev.slides ? prev : { ...prev, slides: nextSlides };
         });
         if (project.audio.autoFitDuration) {
           await syncSlidesToAudio(resolved, bootReciterId, bootRunId);
@@ -747,55 +773,30 @@ export function App() {
     const runId = ++audioSyncRunIdRef.current;
     const currentSlidesSnapshot = project.slides;
     const shouldAutoFit = project.audio.autoFitDuration;
+    const shouldCancel = () => runId !== audioSyncRunIdRef.current;
     setProject((prev) => ({
       ...prev,
       audio: { ...prev.audio, reciterId, mode: 'reciter' },
     }));
     const resolvedSlides = await resolveSlidesAudioForReciter(currentSlidesSnapshot, reciterId);
-    if (runId !== audioSyncRunIdRef.current) return;
+    if (shouldCancel()) return;
     setProject((prev) => {
       if (prev.audio.reciterId !== reciterId) return prev;
-      return {
-        ...prev,
-        slides: prev.slides.map((cur) => {
-          const match = resolvedSlides.find((s) => s.id === cur.id);
-          if (!match) return cur;
-          return {
-            ...cur,
-            durationSec: match.durationSec,
-            audioUrl: match.audioUrl,
-            extraAudioUrls: match.extraAudioUrls,
-            audioMergeRange: match.audioMergeRange,
-            audioStartSec: match.audioStartSec,
-            audioEndSec: match.audioEndSec,
-            audioUnavailableReason: match.audioUnavailableReason,
-          };
-        }),
-      };
+      const nextSlides = mergeSlidesById(prev.slides, resolvedSlides, true);
+      return nextSlides === prev.slides ? prev : { ...prev, slides: nextSlides };
     });
     if (shouldAutoFit) {
       await syncSlidesToAudio(resolvedSlides, reciterId, runId);
     } else {
-      const checked = await verifySlidesAudioAvailability(resolvedSlides);
-      if (runId !== audioSyncRunIdRef.current) return;
+      const checked = await verifySlidesAudioAvailability(resolvedSlides, {
+        shouldCancel,
+        maxChecks: 24,
+      });
+      if (shouldCancel()) return;
       setProject((prev) => {
         if (prev.audio.reciterId !== reciterId) return prev;
-        return {
-          ...prev,
-          slides: prev.slides.map((cur) => {
-            const match = checked.find((s) => s.id === cur.id);
-            if (!match) return cur;
-            return {
-              ...cur,
-              audioUrl: match.audioUrl,
-              extraAudioUrls: match.extraAudioUrls,
-              audioMergeRange: match.audioMergeRange,
-              audioStartSec: match.audioStartSec,
-              audioEndSec: match.audioEndSec,
-              audioUnavailableReason: match.audioUnavailableReason,
-            };
-          }),
-        };
+        const nextSlides = mergeSlidesById(prev.slides, checked, false);
+        return nextSlides === prev.slides ? prev : { ...prev, slides: nextSlides };
       });
     }
   };
@@ -814,6 +815,7 @@ export function App() {
     const expectedReciterId = project.audio.reciterId;
     const mode = project.audio.mode;
     const autoFit = project.audio.autoFitDuration;
+    const shouldCancel = () => runId !== audioSyncRunIdRef.current;
     setProject((prev) => ({
       ...prev,
       title: title || prev.title,
@@ -825,26 +827,15 @@ export function App() {
         void syncSlidesToAudio(slides, expectedReciterId, runId);
       } else {
         void (async () => {
-          const checked = await verifySlidesAudioAvailability(slides);
-          if (runId !== audioSyncRunIdRef.current) return;
+          const checked = await verifySlidesAudioAvailability(slides, {
+            shouldCancel,
+            maxChecks: 24,
+          });
+          if (shouldCancel()) return;
           setProject((prev) => {
             if (prev.audio.reciterId !== expectedReciterId) return prev;
-            return {
-              ...prev,
-              slides: prev.slides.map((cur) => {
-                const match = checked.find((s) => s.id === cur.id);
-                if (!match) return cur;
-                return {
-                  ...cur,
-                  audioUrl: match.audioUrl,
-                  extraAudioUrls: match.extraAudioUrls,
-                  audioMergeRange: match.audioMergeRange,
-                  audioStartSec: match.audioStartSec,
-                  audioEndSec: match.audioEndSec,
-                  audioUnavailableReason: match.audioUnavailableReason,
-                };
-              }),
-            };
+            const nextSlides = mergeSlidesById(prev.slides, checked, false);
+            return nextSlides === prev.slides ? prev : { ...prev, slides: nextSlides };
           });
         })();
       }
@@ -879,28 +870,9 @@ export function App() {
   const handleApplyPreset = async (preset: StudioPreset) => {
     const runId = ++audioSyncRunIdRef.current;
     const reciterId = project.audio.reciterId;
-    setIsSyncingAudio(true);
-    let finalSlides = preset.slides;
-    try {
-      const resolvedSlides = await resolveSlidesAudioForReciter(preset.slides, reciterId);
-      finalSlides = resolvedSlides;
-      const shouldFit = project.audio.mode === 'reciter' && project.audio.autoFitDuration;
-      if (shouldFit) {
-        try {
-          finalSlides = await measureSlidesRecitationDurations(resolvedSlides, 0.08);
-        } catch {
-          finalSlides = resolvedSlides;
-        }
-      }
-    } catch {
-      finalSlides = preset.slides;
-    } finally {
-      if (runId === audioSyncRunIdRef.current) {
-        setIsSyncingAudio(false);
-      }
-    }
+    const nextAudioMode = project.audio.mode;
+    const shouldFit = nextAudioMode === 'reciter' && project.audio.autoFitDuration;
 
-    if (runId !== audioSyncRunIdRef.current) return;
     setProject((prev) => ({
       ...prev,
       title: preset.name,
@@ -914,12 +886,27 @@ export function App() {
         ambientSound: 'none',
         ambientVolume: 0,
       },
-      slides: finalSlides,
+      slides: preset.slides,
     }));
     setActiveSlideIndex(0);
     setSelectedExportFormats([preset.formatId]);
     setInspectorTab('size');
     setActiveSection('studio');
+
+    try {
+      const resolvedSlides = await resolveSlidesAudioForReciter(preset.slides, reciterId);
+      if (runId !== audioSyncRunIdRef.current) return;
+      setProject((prev) => {
+        if (prev.audio.reciterId !== reciterId) return prev;
+        const nextSlides = mergeSlidesById(prev.slides, resolvedSlides, false);
+        return nextSlides === prev.slides ? prev : { ...prev, slides: nextSlides };
+      });
+      if (shouldFit) {
+        await syncSlidesToAudio(resolvedSlides, reciterId, runId);
+      }
+    } catch {
+      // keep preset slides intact if audio timing lookup fails
+    }
   };
 
   useEffect(() => {
@@ -1397,7 +1384,7 @@ export function App() {
             onReplaceSlides={handleReplaceSlides}
             onOpenFullQuranBrowser={() => setActiveSection('quran')}
             isSyncingAudio={isSyncingAudio}
-            onSyncReciterDurations={() => syncSlidesToAudio()}
+            onSyncReciterDurations={() => syncSlidesToAudio(undefined, undefined, undefined, { manual: true })}
             onGoToExport={() => setActiveSection('export')}
             t={t}
           />
@@ -1421,7 +1408,7 @@ export function App() {
               handleUpdateSlide(idx, { durationSec: dur })
             }
             onChangeReciter={handleChangeReciter}
-            onSyncReciterDurations={() => syncSlidesToAudio()}
+            onSyncReciterDurations={() => syncSlidesToAudio(undefined, undefined, undefined, { manual: true })}
             t={t}
           />
         </div>
@@ -1439,6 +1426,7 @@ export function App() {
               const expectedReciterId = project.audio.reciterId;
               const audioMode = project.audio.mode;
               const autoFit = project.audio.autoFitDuration;
+              const shouldCancel = () => runId !== audioSyncRunIdRef.current;
               setProject((prev) => ({
                 ...prev,
                 slides: [...prev.slides, ...slides],
@@ -1448,26 +1436,15 @@ export function App() {
                   void syncSlidesToAudio(slides, expectedReciterId, runId);
                 } else {
                   void (async () => {
-                    const checked = await verifySlidesAudioAvailability(slides);
-                    if (runId !== audioSyncRunIdRef.current) return;
+                    const checked = await verifySlidesAudioAvailability(slides, {
+                      shouldCancel,
+                      maxChecks: 24,
+                    });
+                    if (shouldCancel()) return;
                     setProject((prev) => {
                       if (prev.audio.reciterId !== expectedReciterId) return prev;
-                      return {
-                        ...prev,
-                        slides: prev.slides.map((cur) => {
-                          const match = checked.find((s) => s.id === cur.id);
-                          if (!match) return cur;
-                          return {
-                            ...cur,
-                            audioUrl: match.audioUrl,
-                            extraAudioUrls: match.extraAudioUrls,
-                            audioMergeRange: match.audioMergeRange,
-                            audioStartSec: match.audioStartSec,
-                            audioEndSec: match.audioEndSec,
-                            audioUnavailableReason: match.audioUnavailableReason,
-                          };
-                        }),
-                      };
+                      const nextSlides = mergeSlidesById(prev.slides, checked, false);
+                      return nextSlides === prev.slides ? prev : { ...prev, slides: nextSlides };
                     });
                   })();
                 }
