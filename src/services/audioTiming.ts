@@ -28,18 +28,29 @@ const mergedInFlight = new Map<string, Promise<DecodedSlideAudio | null>>();
 const decodedFullSurahCache = new Map<string, AudioBuffer | 'unavailable'>();
 const fullSurahInFlight = new Map<string, Promise<AudioBuffer | null>>();
 
+const LOW_MEMORY_DEVICE =
+  typeof navigator !== 'undefined' &&
+  (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') ||
+    (typeof (navigator as Navigator & { deviceMemory?: number }).deviceMemory === 'number' &&
+      (navigator as Navigator & { deviceMemory?: number }).deviceMemory! <= 4));
+
 const FETCH_TIMEOUT_MS = 25000;
 const SLICE_FETCH_TIMEOUT_MS = 120000;
-const MAX_BUFFER_CACHE = 24;
-const MAX_SLICE_CACHE = 32;
-const MAX_MERGED_CACHE = 16;
+const MAX_BUFFER_CACHE = LOW_MEMORY_DEVICE ? 12 : 24;
+const MAX_SLICE_CACHE = LOW_MEMORY_DEVICE ? 12 : 32;
+const MAX_MERGED_CACHE = LOW_MEMORY_DEVICE ? 8 : 16;
 const MAX_FULL_SURAH_CACHE = 1;
 const MAX_MEASURED_WINDOW_CACHE = 200;
 
-const MAX_BUFFER_CACHE_BYTES = 32 * 1024 * 1024;
-const MAX_SLICE_CACHE_BYTES = 48 * 1024 * 1024;
-const MAX_MERGED_CACHE_BYTES = 24 * 1024 * 1024;
-const MAX_FULL_SURAH_CACHE_BYTES = 96 * 1024 * 1024;
+const MAX_BUFFER_CACHE_BYTES = (LOW_MEMORY_DEVICE ? 12 : 32) * 1024 * 1024;
+const MAX_SLICE_CACHE_BYTES = (LOW_MEMORY_DEVICE ? 16 : 48) * 1024 * 1024;
+const MAX_MERGED_CACHE_BYTES = (LOW_MEMORY_DEVICE ? 8 : 24) * 1024 * 1024;
+const MAX_FULL_SURAH_CACHE_BYTES = (LOW_MEMORY_DEVICE ? 16 : 96) * 1024 * 1024;
+
+// Hard safety caps BEFORE calling res.arrayBuffer() / ctx.decodeAudioData() so mobile browsers
+// never allocate hundreds of megabytes of uncompressed float32 PCM and crash with "Aw, Snap!".
+const MAX_FULL_SURAH_DOWNLOAD_BYTES = (LOW_MEMORY_DEVICE ? 4 : 10) * 1024 * 1024;
+const MAX_RANGE_SLICE_BYTES = (LOW_MEMORY_DEVICE ? 5 : 10) * 1024 * 1024;
 
 // Verified CORS-enabled EveryAyah mirrors (Access-Control-Allow-Origin: *) for every
 // cdn.islamic.network reciter in the library, allowing direct browser playback & export
@@ -266,7 +277,8 @@ function touchCache<T>(map: Map<string, T>, key: string, value: T) {
 async function fetchWithTimeout(
   url: string,
   signal?: AbortSignal,
-  timeoutMs = FETCH_TIMEOUT_MS
+  timeoutMs = FETCH_TIMEOUT_MS,
+  headers?: HeadersInit
 ): Promise<Response> {
   const controller = new AbortController();
   let timedOut = false;
@@ -277,7 +289,7 @@ async function fetchWithTimeout(
   const onAbort = () => controller.abort();
   signal?.addEventListener('abort', onAbort, { once: true });
   try {
-    return await fetch(url, { signal: controller.signal });
+    return await fetch(url, { signal: controller.signal, ...(headers ? { headers } : {}) });
   } catch (err: any) {
     if (timedOut && !signal?.aborted) {
       throw new Error('Request timed out');
@@ -420,6 +432,347 @@ function findCoveringSlice(
   return null;
 }
 
+const MPEG_V1_L3_KBPS = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0];
+const MPEG_V2_L3_KBPS = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0];
+const MPEG_V1_SR = [44100, 48000, 32000, 0];
+const MPEG_V2_SR = [22050, 24000, 16000, 0];
+const MPEG_V25_SR = [11025, 12000, 8000, 0];
+
+interface ParsedMpegFrame {
+  offset: number;
+  version: number; // 3 = MPEG1, 2 = MPEG2, 0 = MPEG2.5
+  bitrateKbps: number;
+  sampleRate: number;
+  frameLength: number;
+}
+
+interface Mp3StreamMeta {
+  totalBytes: number;
+  audioStartByte: number;
+  version: number;
+  bitrateKbps: number;
+  sampleRate: number;
+  bytesPerSec: number;
+  isCbr: boolean;
+}
+
+const mp3StreamMetaCache = new Map<string, Mp3StreamMeta | 'unsupported' | 'unavailable'>();
+const mp3StreamMetaInFlight = new Map<string, Promise<Mp3StreamMeta | 'unsupported' | 'unavailable'>>();
+
+function parseMpegLayer3Header(bytes: Uint8Array, offset: number): ParsedMpegFrame | null {
+  if (offset < 0 || offset + 4 > bytes.length) return null;
+  if (bytes[offset] !== 0xff || (bytes[offset + 1] & 0xe0) !== 0xe0) return null;
+
+  const b1 = bytes[offset + 1];
+  const b2 = bytes[offset + 2];
+  const version = (b1 >> 3) & 0x03;
+  const layer = (b1 >> 1) & 0x03;
+  const bitrateIdx = (b2 >> 4) & 0x0f;
+  const srIdx = (b2 >> 2) & 0x03;
+  const padding = (b2 >> 1) & 0x01;
+
+  if (version === 1 || layer !== 1 || bitrateIdx === 0 || bitrateIdx === 15 || srIdx === 3) {
+    return null;
+  }
+
+  const bitrateKbps = version === 3 ? MPEG_V1_L3_KBPS[bitrateIdx] : MPEG_V2_L3_KBPS[bitrateIdx];
+  const sampleRate =
+    version === 3 ? MPEG_V1_SR[srIdx] : version === 2 ? MPEG_V2_SR[srIdx] : MPEG_V25_SR[srIdx];
+  if (!bitrateKbps || !sampleRate) return null;
+
+  const samplesPerFrame = version === 3 ? 1152 : 576;
+  const frameLength = Math.floor((samplesPerFrame * (bitrateKbps * 1000)) / 8 / sampleRate) + padding;
+  if (frameLength < 24 || frameLength > 4096) return null;
+
+  return { offset, version, bitrateKbps, sampleRate, frameLength };
+}
+
+function findValidatedMpegSync(
+  bytes: Uint8Array,
+  startOffset = 0,
+  expected?: { version: number; bitrateKbps: number; sampleRate: number },
+  minConsecutiveFrames = 3
+): ParsedMpegFrame | null {
+  const limit = bytes.length - 4;
+  for (let i = Math.max(0, startOffset); i <= limit; i++) {
+    if (bytes[i] !== 0xff || (bytes[i + 1] & 0xe0) !== 0xe0) continue;
+    const first = parseMpegLayer3Header(bytes, i);
+    if (!first) continue;
+    if (
+      expected &&
+      (first.version !== expected.version ||
+        first.bitrateKbps !== expected.bitrateKbps ||
+        first.sampleRate !== expected.sampleRate)
+    ) {
+      continue;
+    }
+
+    let ok = true;
+    let cursor = i + first.frameLength;
+    for (let f = 1; f < minConsecutiveFrames; f++) {
+      if (cursor + 4 > bytes.length) {
+        ok = f >= 2; // allow 2 consecutive frames near end of tiny buffers
+        break;
+      }
+      const next = parseMpegLayer3Header(bytes, cursor);
+      if (
+        !next ||
+        next.version !== first.version ||
+        next.sampleRate !== first.sampleRate ||
+        (expected && next.bitrateKbps !== expected.bitrateKbps)
+      ) {
+        ok = false;
+        break;
+      }
+      cursor += next.frameLength;
+    }
+    if (ok) return first;
+  }
+  return null;
+}
+
+function hasVbrHeaderTag(bytes: Uint8Array, frameOffset: number): boolean {
+  const end = Math.min(bytes.length, frameOffset + 256);
+  for (let i = frameOffset; i + 4 <= end; i++) {
+    const a = bytes[i];
+    const b = bytes[i + 1];
+    const c = bytes[i + 2];
+    const d = bytes[i + 3];
+    // "Xing", "VBRI" (note "Info" is CBR LAME tag, safe for CBR)
+    if ((a === 0x58 && b === 0x69 && c === 0x6e && d === 0x67) || (a === 0x56 && b === 0x42 && c === 0x52 && d === 0x49)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function parseTotalBytesFromContentRange(res: Response): number | null {
+  const cr = res.headers.get('Content-Range');
+  if (cr) {
+    const m = cr.match(/\/(\d+)$/);
+    if (m) {
+      const n = Number(m[1]);
+      if (Number.isFinite(n) && n > 0) return n;
+    }
+  }
+  return null;
+}
+
+function parseId3v2Size(bytes: Uint8Array): number {
+  if (bytes.length < 10) return 0;
+  if (bytes[0] !== 0x49 || bytes[1] !== 0x44 || bytes[2] !== 0x33) return 0; // "ID3"
+  const flags = bytes[5];
+  const size =
+    ((bytes[6] & 0x7f) << 21) |
+    ((bytes[7] & 0x7f) << 14) |
+    ((bytes[8] & 0x7f) << 7) |
+    (bytes[9] & 0x7f);
+  const footer = (flags & 0x10) !== 0 ? 10 : 0;
+  return 10 + size + footer;
+}
+
+async function probeMp3StreamMeta(
+  url: string,
+  signal?: AbortSignal
+): Promise<Mp3StreamMeta | 'unsupported' | 'unavailable'> {
+  const cached = mp3StreamMetaCache.get(url);
+  if (cached) return cached;
+
+  const canShare = !signal;
+  if (canShare) {
+    const existing = mp3StreamMetaInFlight.get(url);
+    if (existing) return existing;
+  }
+
+  const task = (async (): Promise<Mp3StreamMeta | 'unsupported' | 'unavailable'> => {
+    try {
+      const hdrRes = await fetchWithTimeout(url, signal, FETCH_TIMEOUT_MS, {
+        Range: 'bytes=0-63',
+      });
+      if (hdrRes.status === 404 || hdrRes.status === 410 || hdrRes.status === 415) {
+        mp3StreamMetaCache.set(url, 'unavailable');
+        return 'unavailable';
+      }
+      if (hdrRes.status !== 206) {
+        mp3StreamMetaCache.set(url, 'unsupported');
+        return 'unsupported';
+      }
+      const totalBytes = parseTotalBytesFromContentRange(hdrRes);
+      if (!totalBytes || totalBytes < 4096) {
+        mp3StreamMetaCache.set(url, 'unsupported');
+        return 'unsupported';
+      }
+
+      const hdrBytes = new Uint8Array(await hdrRes.arrayBuffer());
+      if (signal?.aborted) return 'unsupported';
+      const id3End = parseId3v2Size(hdrBytes);
+      if (id3End >= totalBytes - 1024) {
+        mp3StreamMetaCache.set(url, 'unsupported');
+        return 'unsupported';
+      }
+
+      const probeStartEnd = Math.min(totalBytes - 1, id3End + 4095);
+      const midOffset = id3End + Math.floor((totalBytes - id3End) / 2);
+      const probeMidEnd = Math.min(totalBytes - 1, midOffset + 4095);
+
+      const [startRes, midRes] = await Promise.all([
+        fetchWithTimeout(url, signal, FETCH_TIMEOUT_MS, {
+          Range: `bytes=${id3End}-${probeStartEnd}`,
+        }),
+        fetchWithTimeout(url, signal, FETCH_TIMEOUT_MS, {
+          Range: `bytes=${midOffset}-${probeMidEnd}`,
+        }),
+      ]);
+      if (signal?.aborted) return 'unsupported';
+      if (startRes.status !== 206 || midRes.status !== 206) {
+        mp3StreamMetaCache.set(url, 'unsupported');
+        return 'unsupported';
+      }
+
+      const startBytes = new Uint8Array(await startRes.arrayBuffer());
+      const midBytes = new Uint8Array(await midRes.arrayBuffer());
+      const firstFrame = findValidatedMpegSync(startBytes, 0, undefined, 3);
+      if (!firstFrame || hasVbrHeaderTag(startBytes, firstFrame.offset)) {
+        mp3StreamMetaCache.set(url, 'unsupported');
+        return 'unsupported';
+      }
+
+      const midFrame = findValidatedMpegSync(
+        midBytes,
+        0,
+        {
+          version: firstFrame.version,
+          bitrateKbps: firstFrame.bitrateKbps,
+          sampleRate: firstFrame.sampleRate,
+        },
+        2
+      );
+      if (!midFrame) {
+        mp3StreamMetaCache.set(url, 'unsupported');
+        return 'unsupported';
+      }
+
+      const meta: Mp3StreamMeta = {
+        totalBytes,
+        audioStartByte: id3End + firstFrame.offset,
+        version: firstFrame.version,
+        bitrateKbps: firstFrame.bitrateKbps,
+        sampleRate: firstFrame.sampleRate,
+        bytesPerSec: (firstFrame.bitrateKbps * 1000) / 8,
+        isCbr: true,
+      };
+      mp3StreamMetaCache.set(url, meta);
+      return meta;
+    } catch {
+      return 'unsupported';
+    }
+  })().finally(() => {
+    if (canShare) {
+      mp3StreamMetaInFlight.delete(url);
+    }
+  });
+
+  if (canShare) {
+    mp3StreamMetaInFlight.set(url, task);
+  }
+  return task;
+}
+
+/**
+ * Slices a CBR MP3Quran recording directly in the browser using HTTP Byte-Range requests,
+ * downloading only ~200–500 KB per ayah instead of decoding a 40–120 MB full-surah MP3
+ * into 1+ GB of uncompressed PCM RAM (which causes "Aw, Snap!" crashes on mobile Chrome).
+ */
+async function getRangeSlicedMp3QuranAudio(
+  url: string,
+  qStart: number,
+  qEnd: number,
+  ctx: AudioContext,
+  signal?: AbortSignal
+): Promise<{ status: 'ok'; audio: DecodedSlideAudio } | { status: 'unavailable' } | { status: 'unsupported' }> {
+  const meta = await probeMp3StreamMeta(url, signal);
+  if (signal?.aborted) return { status: 'unsupported' };
+  if (meta === 'unavailable') return { status: 'unavailable' };
+  if (meta === 'unsupported' || !meta.isCbr || meta.bytesPerSec <= 0) {
+    return { status: 'unsupported' };
+  }
+
+  const padSec = 0.75;
+  const sliceStartSec = Math.max(0, qStart - padSec);
+  const sliceEndSec = qEnd + padSec + 0.35;
+
+  const byteStart = Math.max(
+    meta.audioStartByte,
+    meta.audioStartByte + Math.floor(sliceStartSec * meta.bytesPerSec)
+  );
+  const byteEnd = Math.min(
+    meta.totalBytes - 1,
+    meta.audioStartByte + Math.ceil(sliceEndSec * meta.bytesPerSec)
+  );
+
+  if (byteEnd <= byteStart + 64 || byteEnd - byteStart > MAX_RANGE_SLICE_BYTES) {
+    return { status: 'unsupported' };
+  }
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (signal?.aborted) return { status: 'unsupported' };
+    try {
+      const res = await fetchWithTimeout(url, signal, FETCH_TIMEOUT_MS, {
+        Range: `bytes=${byteStart}-${byteEnd}`,
+      });
+      if (res.status === 404 || res.status === 410 || res.status === 415) {
+        return { status: 'unavailable' };
+      }
+      if (res.status !== 206) {
+        if (attempt < 1 && (res.status === 429 || res.status >= 500)) {
+          await new Promise((r) => setTimeout(r, getRetryDelayMs(res, attempt)));
+          continue;
+        }
+        return { status: 'unsupported' };
+      }
+
+      const chunk = new Uint8Array(await res.arrayBuffer());
+      if (signal?.aborted) return { status: 'unsupported' };
+
+      const frame = findValidatedMpegSync(
+        chunk,
+        0,
+        {
+          version: meta.version,
+          bitrateKbps: meta.bitrateKbps,
+          sampleRate: meta.sampleRate,
+        },
+        3
+      );
+      if (!frame) return { status: 'unsupported' };
+
+      // Walk frame headers to trim any incomplete trailing partial frame cleanly
+      let cleanEnd = frame.offset;
+      while (cleanEnd + 4 <= chunk.length) {
+        const hdr = parseMpegLayer3Header(chunk, cleanEnd);
+        if (!hdr || hdr.version !== meta.version || hdr.sampleRate !== meta.sampleRate) break;
+        if (cleanEnd + hdr.frameLength > chunk.length) break;
+        cleanEnd += hdr.frameLength;
+      }
+      if (cleanEnd <= frame.offset + 64) return { status: 'unsupported' };
+
+      const alignedCopy = chunk.slice(frame.offset, cleanEnd).buffer;
+      const buf = await ctx.decodeAudioData(alignedCopy);
+      const bufferOffsetSec = (byteStart + frame.offset - meta.audioStartByte) / meta.bytesPerSec;
+      return {
+        status: 'ok',
+        audio: { buf, bufferOffsetSec: Math.max(0, bufferOffsetSec) },
+      };
+    } catch {
+      if (signal?.aborted) return { status: 'unsupported' };
+      if (attempt < 1) {
+        await new Promise((r) => setTimeout(r, getRetryDelayMs(null, attempt)));
+      }
+    }
+  }
+  return { status: 'unsupported' };
+}
+
 async function getDecodedFullSurahBuffer(
   url: string,
   targetCtx: AudioContext,
@@ -455,7 +808,20 @@ async function getDecodedFullSurahBuffer(
           }
           return null;
         }
+        // Hard OOM guard: never download or decode full-surah MP3s exceeding safe RAM limits
+        const contentLen = Number(res.headers.get('Content-Length') || 0);
+        if (contentLen > MAX_FULL_SURAH_DOWNLOAD_BYTES) {
+          try {
+            await res.body?.cancel();
+          } catch {
+            // ignore cancel error
+          }
+          return null;
+        }
         const arr = await res.arrayBuffer();
+        if (arr.byteLength > MAX_FULL_SURAH_DOWNLOAD_BYTES) {
+          return null;
+        }
         if (signal?.aborted) return null;
         const buf = await targetCtx.decodeAudioData(arr);
         if (canShareInFlight) {
@@ -545,16 +911,39 @@ async function getDecodedMp3QuranSlice(
   }
 
   const task = (async (): Promise<DecodedSlideAudio | null> => {
-    let shouldFallbackToClientSlice = audioSliceEndpointMissing;
+    // 1. Prefer direct client-side HTTP Byte-Range slicing for CBR MP3Quran files:
+    // downloads ~200-500 KB directly from Cloudflare edge & uses ~4 MB PCM instead of 1+ GB.
+    if (isFullSurahMp3QuranUrl(url) && !signal?.aborted) {
+      const rangeResult = await getRangeSlicedMp3QuranAudio(url, qStart, qEnd, ctx, signal);
+      if (rangeResult.status === 'ok') {
+        if (canShareInFlight) {
+          setByteBoundedCache(
+            decodedSliceCache,
+            sliceUrl,
+            rangeResult.audio,
+            MAX_SLICE_CACHE,
+            MAX_SLICE_CACHE_BYTES
+          );
+        }
+        return rangeResult.audio;
+      }
+      if (rangeResult.status === 'unavailable') {
+        setBoundedCache(decodedSliceCache, sliceUrl, 'unavailable', MAX_SLICE_CACHE);
+        return null;
+      }
+    }
 
-    if (!shouldFallbackToClientSlice) {
+    // 2. Fallback to server-side ffmpeg slicer (/api/audio-slice) when available (e.g. VBR files)
+    let shouldFallbackToClientFullDecode = audioSliceEndpointMissing;
+
+    if (!shouldFallbackToClientFullDecode) {
       for (let attempt = 0; attempt < 2; attempt++) {
         if (signal?.aborted) return null;
         try {
           const res = await fetchWithTimeout(sliceUrl, signal, SLICE_FETCH_TIMEOUT_MS);
           if (isMissingEndpointResponse(res)) {
             audioSliceEndpointMissing = true;
-            shouldFallbackToClientSlice = true;
+            shouldFallbackToClientFullDecode = true;
             break;
           }
           if (res.status === 404 || res.status === 410 || res.status === 415) {
@@ -566,7 +955,7 @@ async function getDecodedMp3QuranSlice(
               await new Promise((r) => setTimeout(r, getRetryDelayMs(res, attempt)));
               continue;
             }
-            shouldFallbackToClientSlice = true;
+            shouldFallbackToClientFullDecode = true;
             break;
           }
 
@@ -595,13 +984,14 @@ async function getDecodedMp3QuranSlice(
           if (attempt < 1) {
             await new Promise((r) => setTimeout(r, getRetryDelayMs(null, attempt)));
           } else {
-            shouldFallbackToClientSlice = true;
+            shouldFallbackToClientFullDecode = true;
           }
         }
       }
     }
 
-    if (shouldFallbackToClientSlice && !signal?.aborted) {
+    // 3. Final fallback only for small Surahs within MAX_FULL_SURAH_DOWNLOAD_BYTES
+    if (shouldFallbackToClientFullDecode && !signal?.aborted) {
       const clientDecoded = await getClientSideMp3QuranSlice(url, qStart, qEnd, ctx, signal);
       if (clientDecoded) {
         if (canShareInFlight) {

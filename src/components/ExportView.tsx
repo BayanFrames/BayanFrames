@@ -58,6 +58,7 @@ const RenderedVideoPlayer: React.FC<RenderedVideoPlayerProps> = ({
         <video
           key={src}
           src={src}
+          preload="metadata"
           controls
           onLoadStart={() => setIsBuffering(true)}
           onWaiting={() => setIsBuffering(true)}
@@ -267,7 +268,10 @@ export const ExportView: React.FC<ExportViewProps> = ({
     setVerifiedSlides(project.slides);
     if (project.audio.mode !== 'reciter') return;
     let cancelled = false;
-    verifySlidesAudioAvailability(project.slides)
+    verifySlidesAudioAvailability(project.slides, {
+      shouldCancel: () => cancelled,
+      maxChecks: 24,
+    })
       .then((checked) => {
         if (!cancelled) {
           setVerifiedSlides(checked);
@@ -430,6 +434,9 @@ export const ExportView: React.FC<ExportViewProps> = ({
         });
         onAddResult(res);
         resultsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        if (i + 1 < totalJobs && !controller.signal.aborted) {
+          await new Promise((r) => window.setTimeout(r, 150));
+        }
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : '';

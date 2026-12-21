@@ -91,7 +91,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       <span
         aria-hidden="true"
         style={{
-          left: '67.1667%',
+          left: '71.125%',
           top: '31.5%',
           width: '26.6667%',
           height: '26.6667%',

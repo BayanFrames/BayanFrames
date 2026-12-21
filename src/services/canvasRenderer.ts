@@ -28,7 +28,10 @@ function renderBayanEmblemOffscreen(sizePx: number, isBright: boolean): HTMLCanv
   if (!bayanBadgeOffscreen) {
     bayanBadgeOffscreen = document.createElement('canvas');
   }
-  const supersample = 3;
+  const isMobileLike =
+    typeof navigator !== 'undefined' &&
+    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+  const supersample = isMobileLike ? 2 : 3;
   const targetPx = Math.max(64, Math.round(sizePx * supersample));
   if (bayanBadgeOffscreen.width !== targetPx || bayanBadgeOffscreen.height !== targetPx) {
     bayanBadgeOffscreen.width = targetPx;
@@ -73,7 +76,7 @@ function renderBayanEmblemOffscreen(sizePx: number, isBright: boolean): HTMLCanv
   // Top-right gold circle (r=14.7 matches BrandLogo's 32px-box r=14.7 -> crisp bold toggle dot)
   octx.fillStyle = isBright ? '#C9953F' : '#D8AE5A';
   octx.beginPath();
-  octx.arc(80.6, 37.8, 14.7, 0, Math.PI * 2);
+  octx.arc(85.35, 37.8, 14.7, 0, Math.PI * 2);
   octx.fill();
 
   // Bottom 8-point Rub el Hizb octagram centered at (60, 82.2)

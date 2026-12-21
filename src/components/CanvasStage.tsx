@@ -363,6 +363,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const [seekRevision, setSeekRevision] = useState(0);
   const masterGainRef = useRef<GainNode | null>(null);
   const activeAudioNodesRef = useRef<AudioBufferSourceNode[]>([]);
+  const scheduledSlidesRef = useRef<Set<number>>(new Set());
+  const scheduleAheadRef = useRef<((fromIdx: number) => void) | null>(null);
   const playbackSessionRef = useRef<{
     id: number;
     anchorAudioTime: number | null;
@@ -372,8 +374,11 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const stopScheduledWebAudio = useCallback(() => {
     playbackSessionRef.current.id += 1;
     playbackSessionRef.current.anchorAudioTime = null;
+    scheduleAheadRef.current = null;
+    scheduledSlidesRef.current.clear();
     for (const src of activeAudioNodesRef.current) {
       try {
+        src.onended = null;
         src.stop();
         src.disconnect();
       } catch {
@@ -700,25 +705,72 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           gainNode.gain.linearRampToValueAtTime(0.0001, when + playDur);
         }
 
+        src.onended = () => {
+          src.disconnect();
+          gainNode.disconnect();
+          const list = activeAudioNodesRef.current;
+          const pos = list.indexOf(src);
+          if (pos !== -1) list.splice(pos, 1);
+        };
         src.start(when, audioOffset, playDur);
         activeAudioNodesRef.current.push(src);
       };
 
-      // Start sample-locked RAF clock immediately while scheduling all remaining slides sequentially
-      startVisualLoop('webaudio', audioCtx, baseAudioTime, startProjectTime);
+      // Rolling lookahead scheduler: keep only upcoming ~35s (or next 3 slides) decoded & pinned
+      // so playing a long Surah like Al-Baqarah uses ~5–10 MB RAM instead of 1+ GB.
+      const scheduledSet = new Set<number>();
+      scheduledSlidesRef.current = scheduledSet;
+      let schedulingInFlight = false;
+      let requestedFromIdx = Math.max(0, startActive.slideIndex);
 
-      const startIdx = Math.max(0, startActive.slideIndex);
-      const slidesSnapshot = slidesRef.current;
-      for (let i = startIdx; i < slidesSnapshot.length; i++) {
-        if (cancelled || playbackSessionRef.current.id !== sessionId) break;
-        const slide = slidesSnapshot[i];
-        if (!slide.audioUrl || isSlideAudioMarkedUnavailable(slide)) continue;
-        const decoded = await getDecodedSlideAudio(slide, audioCtx);
-        if (cancelled || playbackSessionRef.current.id !== sessionId) break;
-        if (decoded) {
-          scheduleSlideBuffer(i, decoded);
+      const pumpScheduleWindow = async (fromIdx: number) => {
+        if (cancelled || playbackSessionRef.current.id !== sessionId) return;
+        requestedFromIdx = Math.max(requestedFromIdx, fromIdx);
+        if (schedulingInFlight) return;
+        schedulingInFlight = true;
+        try {
+          let cursor = Math.max(0, startActive.slideIndex);
+          while (!cancelled && playbackSessionRef.current.id === sessionId) {
+            const targetStart = Math.max(cursor, requestedFromIdx);
+            const slidesSnapshot = slidesRef.current;
+            const rangesSnapshot = slideRangesRef.current;
+            const nowProjectTime =
+              startProjectTime + Math.max(0, audioCtx.currentTime - baseAudioTime);
+            const horizonTime = nowProjectTime + 35;
+
+            let scheduledAny = false;
+            for (let i = targetStart; i < slidesSnapshot.length; i++) {
+              if (cancelled || playbackSessionRef.current.id !== sessionId) break;
+              const range = rangesSnapshot[i];
+              if (!range) break;
+              if (i > targetStart + 2 && range.start > horizonTime) break;
+              if (scheduledSet.has(i) || range.end <= nowProjectTime + 0.01) continue;
+              scheduledSet.add(i);
+              scheduledAny = true;
+              const slide = slidesSnapshot[i];
+              if (!slide.audioUrl || isSlideAudioMarkedUnavailable(slide)) continue;
+              const decoded = await getDecodedSlideAudio(slide, audioCtx);
+              if (cancelled || playbackSessionRef.current.id !== sessionId) break;
+              if (decoded) {
+                scheduleSlideBuffer(i, decoded);
+              }
+            }
+            if (!scheduledAny) break;
+            cursor = targetStart;
+            if (requestedFromIdx <= targetStart) break;
+          }
+        } finally {
+          schedulingInFlight = false;
         }
-      }
+      };
+
+      scheduleAheadRef.current = (fromIdx: number) => {
+        void pumpScheduleWindow(fromIdx);
+      };
+
+      // Start sample-locked RAF clock immediately while scheduling the near-term playback window
+      startVisualLoop('webaudio', audioCtx, baseAudioTime, startProjectTime);
+      void pumpScheduleWindow(Math.max(0, startActive.slideIndex));
     };
 
     void bootPlayback();
@@ -738,6 +790,13 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     ensureMasterGain,
     stopScheduledWebAudio,
   ]);
+
+  // Keep the rolling playback audio window topped up smoothly as the playhead advances
+  useEffect(() => {
+    if (isPlaying && scheduleAheadRef.current) {
+      scheduleAheadRef.current(Math.max(0, activeAtPlayhead.slideIndex));
+    }
+  }, [isPlaying, activeAtPlayhead.slideIndex]);
 
   // Render Canvas Preview at responsive preview resolution scaled crisply for active zoom
   useEffect(() => {
