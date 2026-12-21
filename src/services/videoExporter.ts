@@ -18,6 +18,7 @@ import {
 } from '../data/quranLibrary';
 import { getTotalDuration, renderStudioFrame } from './canvasRenderer';
 import { sanitizeMediaUrl } from '../utils/safeUrl';
+import { fixFragmentedMp4Metadata } from './mp4DurationFixer';
 
 export type ExportCodecPreference = 'auto' | 'webm' | 'mp4';
 
@@ -765,36 +766,45 @@ export async function exportProjectVideo(opts: ExportJobOptions): Promise<Export
     recorder.onstop = () => {
       if (finished) return;
       finished = true;
-      const blob = new Blob(chunks, { type: resolvedMimeType });
+      const rawBlob = new Blob(chunks, { type: resolvedMimeType });
       chunks.length = 0;
       cleanup();
-      if (blob.size === 0) {
+      if (rawBlob.size === 0) {
         reject(new Error('Video encoder produced an empty file. Please try WebM VP9 or Fast (720p).'));
         return;
       }
-      const url = URL.createObjectURL(blob);
-      const safeTitle = (project.title || 'quran-video')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '');
-      const fileName = `${safeTitle || 'quran-video'}-${format.aspectRatioLabel.replace(':', 'x')}-${width}x${height}.${resolvedExt}`;
-      onProgress(100, 'Render complete.');
-      const recitationCoverage = analyzeReciterCoverage(
-        workingProject.slides,
-        workingProject.audio.reciterId,
-        workingProject.audio.mode
-      );
-      resolve({
-        blob,
-        url,
-        fileName,
-        mimeType: resolvedMimeType,
-        extension: resolvedExt,
-        width,
-        height,
-        durationSec: totalDurationSec,
-        recitationCoverage,
-      });
+      void (async () => {
+        if (resolvedExt === 'mp4') {
+          onProgress(99, 'Finalizing MP4 duration index...');
+        }
+        const blob =
+          resolvedExt === 'mp4'
+            ? await fixFragmentedMp4Metadata(rawBlob, totalDurationSec)
+            : rawBlob;
+        const url = URL.createObjectURL(blob);
+        const safeTitle = (project.title || 'quran-video')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '');
+        const fileName = `${safeTitle || 'quran-video'}-${format.aspectRatioLabel.replace(':', 'x')}-${width}x${height}.${resolvedExt}`;
+        onProgress(100, 'Render complete.');
+        const recitationCoverage = analyzeReciterCoverage(
+          workingProject.slides,
+          workingProject.audio.reciterId,
+          workingProject.audio.mode
+        );
+        resolve({
+          blob,
+          url,
+          fileName,
+          mimeType: resolvedMimeType,
+          extension: resolvedExt,
+          width,
+          height,
+          durationSec: totalDurationSec,
+          recitationCoverage,
+        });
+      })();
     };
 
     const scheduleSingleExportNode = (
