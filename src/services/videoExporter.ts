@@ -19,6 +19,7 @@ import {
 import { getTotalDuration, renderStudioFrame } from './canvasRenderer';
 import { sanitizeMediaUrl } from '../utils/safeUrl';
 import { fixFragmentedMp4Metadata } from './mp4DurationFixer';
+import { tryFastWebCodecsExport } from './fastMp4Exporter';
 
 export type ExportCodecPreference = 'auto' | 'webm' | 'mp4';
 
@@ -152,8 +153,15 @@ export async function exportProjectVideo(opts: ExportJobOptions): Promise<Export
     signal,
   } = opts;
 
-  if (typeof MediaRecorder === 'undefined') {
-    throw new Error('Your browser does not support MediaRecorder video export.');
+  const isVideoBg = project.background.kind === 'video' || project.background.kind === 'custom-video';
+  const canTryWebCodecs =
+    codecPreference !== 'webm' &&
+    !isVideoBg &&
+    typeof VideoEncoder === 'function' &&
+    typeof VideoFrame === 'function';
+
+  if (typeof MediaRecorder === 'undefined' && !canTryWebCodecs) {
+    throw new Error('Your browser does not support video export.');
   }
 
   const { width, height, format } = resolveDimensions(
@@ -229,19 +237,8 @@ export async function exportProjectVideo(opts: ExportJobOptions): Promise<Export
   const useRollingReciterAudio = isReciterMode && (IS_LOW_MEMORY_DEVICE || workingProject.slides.length > 10);
 
   let audioCtx: AudioContext | null = null;
-  let audioDest: MediaStreamAudioDestinationNode | null = null;
-  let masterGain: GainNode | null = null;
-  let keepaliveOsc: OscillatorNode | null = null;
-  let silentKeepaliveGain: GainNode | null = null;
-  const activeNodes: { src: AudioBufferSourceNode; gainNode: GainNode }[] = [];
-  const eagerScheduledSources: {
-    src: AudioBufferSourceNode;
-    gainNode?: GainNode;
-    delay: number;
-    offsetSec?: number;
-    durationSec?: number;
-    isCustomLoop?: boolean;
-  }[] = [];
+  let customAudioBuffer: AudioBuffer | null = null;
+  let preloadedSlideAudios: (DecodedSlideAudio | null)[] | null = null;
 
   if (hasRecitationAudio) {
     onProgress(6, 'Preparing audio track...');
@@ -249,24 +246,6 @@ export async function exportProjectVideo(opts: ExportJobOptions): Promise<Export
     if (audioCtx.state === 'suspended') {
       await audioCtx.resume().catch(() => {});
     }
-    audioDest = audioCtx.createMediaStreamDestination();
-
-    // Continuous 0-gain keepalive signal keeps Opus/AAC MediaRecorder timestamps strictly sample-locked across silent gaps
-    try {
-      keepaliveOsc = audioCtx.createOscillator();
-      silentKeepaliveGain = audioCtx.createGain();
-      silentKeepaliveGain.gain.value = 0;
-      keepaliveOsc.connect(silentKeepaliveGain);
-      silentKeepaliveGain.connect(audioDest);
-      keepaliveOsc.start();
-    } catch {
-      keepaliveOsc = null;
-      silentKeepaliveGain = null;
-    }
-
-    masterGain = audioCtx.createGain();
-    masterGain.gain.value = Math.max(0, Math.min(1, project.audio.volume));
-    masterGain.connect(audioDest);
 
     if (project.audio.mode === 'custom' && project.audio.customAudioUrl) {
       const buf = await decodeAudioBuffer(audioCtx, project.audio.customAudioUrl, signal);
@@ -276,17 +255,10 @@ export async function exportProjectVideo(opts: ExportJobOptions): Promise<Export
         audioCtx.close().catch(() => {});
         throw new Error('Export cancelled.');
       }
-      if (buf) {
-        const src = audioCtx.createBufferSource();
-        src.buffer = buf;
-        src.loop = true;
-        const gainNode = audioCtx.createGain();
-        src.connect(gainNode);
-        gainNode.connect(masterGain);
-        eagerScheduledSources.push({ src, gainNode, delay: 0, isCustomLoop: true });
-      }
+      customAudioBuffer = buf;
     } else if (isReciterMode && !useRollingReciterAudio) {
       const slideAudios: (DecodedSlideAudio | null)[] = [];
+      preloadedSlideAudios = slideAudios;
 
       for (let i = 0; i < workingProject.slides.length; i++) {
         if (signal?.aborted) {
@@ -400,56 +372,6 @@ export async function exportProjectVideo(opts: ExportJobOptions): Promise<Export
           }
         }
       }
-
-      let offsetAcc = 0;
-      for (let i = 0; i < workingProject.slides.length; i++) {
-        const slide = workingProject.slides[i];
-        const decoded = slideAudios[i];
-        const slideDur = Math.max(0.5, slide.durationSec);
-        if (decoded) {
-          const { buf, bufferOffsetSec } = decoded;
-          const src = audioCtx.createBufferSource();
-          src.buffer = buf;
-          const gainNode = audioCtx.createGain();
-          src.connect(gainNode);
-          gainNode.connect(masterGain);
-
-          const hasSlice =
-            typeof slide.audioStartSec === 'number' &&
-            typeof slide.audioEndSec === 'number' &&
-            slide.audioEndSec > slide.audioStartSec;
-          let localOffset = hasSlice ? Math.max(0, slide.audioStartSec! - bufferOffsetSec) : 0;
-          let localEnd = hasSlice
-            ? Math.min(buf.duration, slide.audioEndSec! - bufferOffsetSec)
-            : buf.duration;
-
-          if (slide.audioMergeRange) {
-            const span = Math.max(0.1, localEnd - localOffset);
-            const nextStart = localOffset + span * slide.audioMergeRange[0];
-            const nextEnd = localOffset + span * slide.audioMergeRange[1];
-            localOffset = nextStart;
-            localEnd = Math.max(nextStart + 0.1, nextEnd);
-          }
-
-          const availableSpan = Math.max(0, Math.min(buf.duration, localEnd) - localOffset);
-          const playDuration = Math.min(availableSpan, slideDur);
-
-          if (playDuration > 0.015 && localOffset < buf.duration) {
-            eagerScheduledSources.push({
-              src,
-              gainNode,
-              delay: offsetAcc,
-              offsetSec: localOffset,
-              durationSec: playDuration,
-            });
-          } else {
-            src.disconnect();
-            gainNode.disconnect();
-          }
-        }
-        offsetAcc += slideDur;
-      }
-      slideAudios.length = 0;
     } else if (useRollingReciterAudio && project.audio.autoFitDuration) {
       // Rolling low-memory prep pass: only measure unmeasured single-clip durations one-by-one
       // and drop each decoded AudioBuffer immediately so RAM stays flat even on huge Surahs.
@@ -538,6 +460,177 @@ export async function exportProjectVideo(opts: ExportJobOptions): Promise<Export
 
   const fps = 30;
   const frameIntervalMs = 1000 / fps;
+  const isHighRes = width * height >= 1920 * 1080;
+  const bitrate = IS_LOW_MEMORY_DEVICE
+    ? isHighRes
+      ? 3_500_000
+      : 2_200_000
+    : isHighRes
+    ? 5_000_000
+    : 3_200_000;
+
+  // Fast path: hardware-accelerated WebCodecs H.264/AAC MP4 (3x–10x faster than real-time)
+  // for non-video backgrounds. Falls back seamlessly to MediaRecorder on unsupported browsers.
+  if (canTryWebCodecs && width % 2 === 0 && height % 2 === 0) {
+    try {
+      const fastResult = await tryFastWebCodecsExport({
+        project: workingProject,
+        offscreen,
+        ctx,
+        width,
+        height,
+        fps,
+        bitrate,
+        totalDurationSec,
+        slideStartTimes,
+        formatName: format.name,
+        aspectRatioLabel: format.aspectRatioLabel,
+        isLowMemoryDevice: IS_LOW_MEMORY_DEVICE,
+        bgImage,
+        bgPosterImage,
+        watermarkImage: resolvedWatermarkImage,
+        audioCtx,
+        preloadedSlideAudios,
+        prewarmedSlices: useRollingReciterAudio ? prewarmedSlices : null,
+        customAudioBuffer,
+        onProgress,
+        signal,
+      });
+      if (fastResult) {
+        if (preloadedSlideAudios) preloadedSlideAudios.length = 0;
+        prewarmedSlices.clear();
+        customAudioBuffer = null;
+        offscreen.width = 0;
+        offscreen.height = 0;
+        if (audioCtx && audioCtx.state !== 'closed') {
+          audioCtx.close().catch(() => {});
+        }
+        return fastResult;
+      }
+    } catch (err) {
+      if (signal?.aborted || (err instanceof Error && err.message === 'Export cancelled.')) {
+        if (preloadedSlideAudios) preloadedSlideAudios.length = 0;
+        prewarmedSlices.clear();
+        customAudioBuffer = null;
+        offscreen.width = 0;
+        offscreen.height = 0;
+        if (audioCtx && audioCtx.state !== 'closed') {
+          audioCtx.close().catch(() => {});
+        }
+        throw new Error('Export cancelled.');
+      }
+      // Transparently fall back to MediaRecorder below
+    }
+  }
+
+  if (typeof MediaRecorder === 'undefined') {
+    if (preloadedSlideAudios) preloadedSlideAudios.length = 0;
+    prewarmedSlices.clear();
+    customAudioBuffer = null;
+    offscreen.width = 0;
+    offscreen.height = 0;
+    if (audioCtx && audioCtx.state !== 'closed') {
+      audioCtx.close().catch(() => {});
+    }
+    throw new Error('Your browser does not support MediaRecorder or WebCodecs MP4 export.');
+  }
+
+  // Fallback path: MediaRecorder real-time capture (with fragmented MP4 metadata fixer)
+  let audioDest: MediaStreamAudioDestinationNode | null = null;
+  let masterGain: GainNode | null = null;
+  let keepaliveOsc: OscillatorNode | null = null;
+  let silentKeepaliveGain: GainNode | null = null;
+  const activeNodes: { src: AudioBufferSourceNode; gainNode: GainNode }[] = [];
+  const eagerScheduledSources: {
+    src: AudioBufferSourceNode;
+    gainNode?: GainNode;
+    delay: number;
+    offsetSec?: number;
+    durationSec?: number;
+    isCustomLoop?: boolean;
+  }[] = [];
+
+  if (hasRecitationAudio && audioCtx) {
+    audioDest = audioCtx.createMediaStreamDestination();
+
+    // Continuous 0-gain keepalive signal keeps Opus/AAC MediaRecorder timestamps strictly sample-locked across silent gaps
+    try {
+      keepaliveOsc = audioCtx.createOscillator();
+      silentKeepaliveGain = audioCtx.createGain();
+      silentKeepaliveGain.gain.value = 0;
+      keepaliveOsc.connect(silentKeepaliveGain);
+      silentKeepaliveGain.connect(audioDest);
+      keepaliveOsc.start();
+    } catch {
+      keepaliveOsc = null;
+      silentKeepaliveGain = null;
+    }
+
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = Math.max(0, Math.min(1, project.audio.volume));
+    masterGain.connect(audioDest);
+
+    if (project.audio.mode === 'custom' && customAudioBuffer) {
+      const src = audioCtx.createBufferSource();
+      src.buffer = customAudioBuffer;
+      src.loop = true;
+      const gainNode = audioCtx.createGain();
+      src.connect(gainNode);
+      gainNode.connect(masterGain);
+      eagerScheduledSources.push({ src, gainNode, delay: 0, isCustomLoop: true });
+      customAudioBuffer = null;
+    } else if (isReciterMode && !useRollingReciterAudio && preloadedSlideAudios) {
+      let offsetAcc = 0;
+      for (let i = 0; i < workingProject.slides.length; i++) {
+        const slide = workingProject.slides[i];
+        const decoded = preloadedSlideAudios[i];
+        const slideDur = Math.max(0.5, slide.durationSec);
+        if (decoded) {
+          const { buf, bufferOffsetSec } = decoded;
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          const gainNode = audioCtx.createGain();
+          src.connect(gainNode);
+          gainNode.connect(masterGain);
+
+          const hasSlice =
+            typeof slide.audioStartSec === 'number' &&
+            typeof slide.audioEndSec === 'number' &&
+            slide.audioEndSec > slide.audioStartSec;
+          let localOffset = hasSlice ? Math.max(0, slide.audioStartSec! - bufferOffsetSec) : 0;
+          let localEnd = hasSlice
+            ? Math.min(buf.duration, slide.audioEndSec! - bufferOffsetSec)
+            : buf.duration;
+
+          if (slide.audioMergeRange) {
+            const span = Math.max(0.1, localEnd - localOffset);
+            const nextStart = localOffset + span * slide.audioMergeRange[0];
+            const nextEnd = localOffset + span * slide.audioMergeRange[1];
+            localOffset = nextStart;
+            localEnd = Math.max(nextStart + 0.1, nextEnd);
+          }
+
+          const availableSpan = Math.max(0, Math.min(buf.duration, localEnd) - localOffset);
+          const playDuration = Math.min(availableSpan, slideDur);
+
+          if (playDuration > 0.015 && localOffset < buf.duration) {
+            eagerScheduledSources.push({
+              src,
+              gainNode,
+              delay: offsetAcc,
+              offsetSec: localOffset,
+              durationSec: playDuration,
+            });
+          } else {
+            src.disconnect();
+            gainNode.disconnect();
+          }
+        }
+        offsetAcc += slideDur;
+      }
+      preloadedSlideAudios.length = 0;
+    }
+  }
 
   // Prefer captureStream(0) (manual frame push only) so 120Hz mobile displays never flood
   // MediaRecorder's encoder queue with duplicate frames and trigger an OOM "Aw, Snap!" crash.
@@ -565,14 +658,6 @@ export async function exportProjectVideo(opts: ExportJobOptions): Promise<Export
 
   const { mimeType: pickedMimeType, ext: pickedExt, supported: isMimeSupported } =
     pickSupportedMimeType(codecPreference);
-  const isHighRes = width * height >= 1920 * 1080;
-  const bitrate = IS_LOW_MEMORY_DEVICE
-    ? isHighRes
-      ? 3_500_000
-      : 2_200_000
-    : isHighRes
-    ? 5_000_000
-    : 3_200_000;
 
   const chunks: BlobPart[] = [];
   const recorderOptions: MediaRecorderOptions = { videoBitsPerSecond: bitrate };
@@ -590,7 +675,6 @@ export async function exportProjectVideo(opts: ExportJobOptions): Promise<Export
   };
 
   // Wait for background video to finish buffering & reset to start if present
-  const isVideoBg = project.background.kind === 'video' || project.background.kind === 'custom-video';
   if (isVideoBg && bgVideo) {
     if (bgVideo.readyState < 2) {
       onProgress(15, 'Loading background video...');
