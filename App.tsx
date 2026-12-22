@@ -258,8 +258,16 @@ export function App() {
     } catch {
       // ignore storage restrictions
     }
+    const win = window as Window & { gtag?: (...args: unknown[]) => void };
+    if (typeof win.gtag === 'function') {
+      win.gtag('consent', 'update', {
+        analytics_storage: choice === 'all' ? 'granted' : 'denied',
+      });
+    }
     setShowCookieBanner(false);
   };
+
+  const hasSentInitialGaPageRef = useRef(false);
 
   const handleSignOut = async () => {
     pendingPostAuthRef.current = null;
@@ -376,6 +384,19 @@ export function App() {
       document.head.appendChild(canonical);
     }
     canonical.href = canonicalUrl;
+
+    if (!hasSentInitialGaPageRef.current) {
+      hasSentInitialGaPageRef.current = true;
+    } else {
+      const win = window as Window & { gtag?: (...args: unknown[]) => void };
+      if (typeof win.gtag === 'function') {
+        win.gtag('event', 'page_view', {
+          page_path: meta.canonicalPath,
+          page_title: meta.title,
+          page_location: canonicalUrl,
+        });
+      }
+    }
   }, [location.pathname, language, isLoginModalOpen, loginModalMode]);
 
   const [bgImage, setBgImage] = useState<HTMLImageElement | null>(null);

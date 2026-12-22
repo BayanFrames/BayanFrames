@@ -58,7 +58,7 @@ const EN_ROUTE_META: Record<RouteKey, RouteSeoMeta> = {
     canonicalPath: '/privacy',
     title: 'Privacy Policy & Data Transparency | BayanFrames',
     description:
-      'Learn how BayanFrames protects your privacy with zero ad tracking, strict data minimization, verified Quran sources, and local browser exports.',
+      'Learn how BayanFrames protects your privacy with zero ad tracking, optional consent-based Google Analytics, verified Quran sources, and local browser exports.',
     ogType: 'website',
     robots: 'index, follow',
   },
@@ -74,7 +74,7 @@ const EN_ROUTE_META: Record<RouteKey, RouteSeoMeta> = {
     canonicalPath: '/cookies',
     title: 'Cookie Policy & Essential Storage | BayanFrames',
     description:
-      'See how BayanFrames uses strictly essential security cookies and local storage for your theme and 60 interface languages without analytics tracking.',
+      'See how BayanFrames uses essential security cookies, local storage for preferences, and optional consent-based Google Analytics with zero ad tracking.',
     ogType: 'website',
     robots: 'index, follow',
   },

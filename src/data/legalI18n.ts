@@ -90,9 +90,10 @@ export const LEGAL_COPY: Record<AppLanguage, LegalDictionary> = {
           ],
         },
         {
-          title: '2. Zero Analytics Tracking & Zero Data Sales',
+          title: '2. Privacy-Respecting Analytics & Zero Ad Tracking',
           body: [
-            'BayanFrames does NOT run third-party advertising trackers, behavioral analytics scripts (such as Google Analytics or Meta Pixel), session replay tools, or cross-site tracking cookies. We never sell, rent, or trade user data.',
+            'BayanFrames does NOT run third-party advertising trackers, Meta Pixel, session replay tools, or cross-site ad cookies, and we never sell, rent, or trade user data.',
+            'We use Google Analytics 4 (G-9BMSZRREX3) with Google Consent Mode v2 to understand aggregate usage and improve the studio. Advertising storage and personalization signals are permanently denied, and analytics cookies are only activated if you click "Accept All" in the cookie banner.',
           ],
         },
         {
@@ -162,6 +163,7 @@ export const LEGAL_COPY: Record<AppLanguage, LegalDictionary> = {
           bullets: [
             'bayan_session (HttpOnly, SameSite cookie): Maintains authenticated sign-in sessions when you choose to log in. Expires automatically or immediately upon Sign Out.',
             'bayan_csrf (Security cookie): Protects form submissions and account actions against Cross-Site Request Forgery.',
+            'Google Analytics cookies (_ga, _ga_* — optional): Set only if you choose "Accept All" in the cookie banner to measure aggregate site traffic with zero ad tracking.',
           ],
         },
         {
@@ -234,9 +236,10 @@ export const LEGAL_COPY: Record<AppLanguage, LegalDictionary> = {
           ],
         },
         {
-          title: '2. بدون تتبع إعلاني وبدون بيع للبيانات',
+          title: '2. تحليلات اختيارية بدون تتبع إعلاني أو بيع للبيانات',
           body: [
-            'لا يستخدم الموقع أي أدوات تتبع إعلانية أو تحليلات سلوكية خارجية (مثل Google Analytics أو Meta Pixel)، ولا نبيع أو نؤجر بيانات المستخدمين مطلقاً.',
+            'لا يستخدم الموقع أي أدوات تتبع إعلانية (مثل Meta Pixel) ولا يبيع أو يؤجر بيانات المستخدمين مطلقاً.',
+            'نستخدم Google Analytics 4 (G-9BMSZRREX3) مع وضع الموافقة Consent Mode v2 لفهم الإحصاءات العامة وتحسين الاستوديو. يتم تعطيل جميع إشارات الإعلانات دائماً، ولا تُفعّل ملفات ارتباط التحليلات إلا بعد ضغطك على "قبول الكل".',
           ],
         },
         {
@@ -295,6 +298,7 @@ export const LEGAL_COPY: Record<AppLanguage, LegalDictionary> = {
           bullets: [
             'bayan_session: للحفاظ على جلسة الدخول الآمنة عند اختيارك تسجيل الدخول.',
             'bayan_csrf: لحماية النماذج والطلبات من هجمات تزوير الطلبات (CSRF).',
+            'ملفات Google Analytics (_ga — اختيارية): تُفعّل فقط عند موافقتك على "قبول الكل" لقياس الإحصاءات العامة دون أي إعلانات.',
           ],
         },
         {
@@ -348,9 +352,9 @@ export const LEGAL_COPY: Record<AppLanguage, LegalDictionary> = {
           ],
         },
         {
-          title: '2. Zéro pistage publicitaire & zéro revente',
+          title: '2. Mesure d’audience respectueuse & zéro publicité',
           body: [
-            'BayanFrames n’utilise aucun script d’analyse comportementale ni aucun traceur publicitaire tiers, et ne vend ni ne partage aucune donnée personnelle.',
+            'BayanFrames n’utilise aucun traceur publicitaire et ne vend aucune donnée personnelle. Avec votre accord (Consent Mode v2), Google Analytics 4 (G-9BMSZRREX3) mesure la fréquentation globale sans suivi publicitaire.',
           ],
         },
         {
@@ -412,8 +416,8 @@ export const LEGAL_COPY: Record<AppLanguage, LegalDictionary> = {
     'Acceso gratuito',
     '1. Minimización de datos',
     'El Estudio, las 114 Suras y la renderización funcionan en tu navegador sin cuenta. Los archivos multimedia subidos permanecen en tu dispositivo.',
-    '2. Cero rastreo publicitario',
-    'BayanFrames no ejecuta rastreadores de anuncios ni análisis de comportamiento y nunca vende datos de usuarios.',
+    '2. Analítica opcional y cero anuncios',
+    'BayanFrames no usa rastreadores publicitarios ni vende datos. Con tu permiso (Consent Mode v2), usa Google Analytics 4 (G-9BMSZRREX3) solo para estadísticas agregadas.',
     '3. Fuentes verificadas',
     'Textos y traducciones proceden de Quran.com API v4 y AlQuran Cloud; recitaciones de Islamic Network, EveryAyah y MP3Quran.net.',
     '4. Tus derechos (RGPD / CCPA)',
@@ -441,8 +445,8 @@ export const LEGAL_COPY: Record<AppLanguage, LegalDictionary> = {
     'Kostenloser Zugang',
     '1. Datenminimierung',
     'Studio, alle 114 Suren und Videorendering laufen ohne Konto direkt im Browser. Hochgeladene Medien verbleiben lokal auf Ihrem Gerät.',
-    '2. Kein Werbe-Tracking',
-    'BayanFrames verwendet keine Werbetracker oder Verhaltensanalysen und verkauft niemals Nutzerdaten.',
+    '2. Optionale Analyse & keine Werbung',
+    'BayanFrames verwendet keine Werbetracker und verkauft niemals Daten. Mit Ihrer Zustimmung (Consent Mode v2) läuft Google Analytics 4 (G-9BMSZRREX3) ohne Werbung.',
     '3. Verifizierte Quellen',
     'Korantexte und Übersetzungen stammen von Quran.com API v4 und AlQuran Cloud; Rezitationen von Islamic Network, EveryAyah und MP3Quran.net.',
     '4. Ihre Rechte (DSGVO)',
@@ -470,8 +474,8 @@ export const LEGAL_COPY: Record<AppLanguage, LegalDictionary> = {
     'Ücretsiz Erişim',
     '1. Veri Minimizasyonu',
     'Stüdyo, 114 sure ve video oluşturma hesap açmadan tarayıcıda yerel olarak çalışır. Yüklediğiniz medya cihazınızda kalır.',
-    '2. Reklam Takibi ve Veri Satışı Yok',
-    'BayanFrames hiçbir reklam takipçisi veya davranışsal analiz betiği çalıştırmaz ve kullanıcı verilerini asla satmaz.',
+    '2. İsteğe Bağlı Analitik ve Reklam Takibi Yok',
+    'BayanFrames reklam takipçisi çalıştırmaz ve veri satmaz. Onayınızla (Consent Mode v2) yalnızca genel istatistikler için Google Analytics 4 (G-9BMSZRREX3) kullanılır.',
     '3. Doğrulanmış Üçüncü Taraf Kaynaklar',
     'Kur’an metni ve mealler Quran.com API v4 ile AlQuran Cloud’dan; tilavetler Islamic Network, EveryAyah ve MP3Quran.net’ten yüklenir.',
     '4. Haklarınız (KVKK / GDPR)',
@@ -499,8 +503,8 @@ export const LEGAL_COPY: Record<AppLanguage, LegalDictionary> = {
     'Akses Gratis',
     '1. Minimasi Data',
     'Studio, seluruh 114 surah, dan rendering video berjalan lokal di browser tanpa akun. Media yang Anda unggah tetap berada di perangkat Anda.',
-    '2. Tanpa Pelacakan Iklan',
-    'BayanFrames tidak menjalankan pelacak iklan atau analitik perilaku dan tidak pernah menjual data pengguna.',
+    '2. Analitik Opsional & Tanpa Iklan',
+    'BayanFrames tidak memakai pelacak iklan dan tidak menjual data. Dengan izin Anda (Consent Mode v2), Google Analytics 4 (G-9BMSZRREX3) hanya mengukur statistik umum.',
     '3. Sumber Resmi Terverifikasi',
     'Teks dan terjemahan Al-Qur’an berasal dari Quran.com API v4 & AlQuran Cloud; audio tilawah dari Islamic Network, EveryAyah & MP3Quran.net.',
     '4. Hak Data Anda',
@@ -528,8 +532,8 @@ export const LEGAL_COPY: Record<AppLanguage, LegalDictionary> = {
     'Akses Percuma',
     '1. Pengurangan Data',
     'Studio, kesemua 114 surah dan pemaparan video berfungsi secara setempat dalam pelayar tanpa akaun. Media yang dimuat naik kekal pada peranti anda.',
-    '2. Tiada Penjejakan Iklan',
-    'BayanFrames tidak menggunakan penjejak iklan atau analitik tingkah laku serta tidak pernah menjual data pengguna.',
+    '2. Analitik Pilihan & Tiada Iklan',
+    'BayanFrames tidak menggunakan penjejak iklan dan tidak menjual data. Dengan izin anda (Consent Mode v2), Google Analytics 4 (G-9BMSZRREX3) digunakan tanpa iklan.',
     '3. Sumber Sahih Disahkan',
     'Teks dan terjemahan daripada Quran.com API v4 & AlQuran Cloud; bacaan audio daripada Islamic Network, EveryAyah & MP3Quran.net.',
     '4. Hak Anda',
@@ -673,8 +677,8 @@ export const LEGAL_COPY: Record<AppLanguage, LegalDictionary> = {
     'Бесплатный доступ',
     '1. Минимизация данных',
     'Студия, все 114 сур и рендеринг видео работают локально в браузере без регистрации. Загруженные медиафайлы остаются на вашем устройстве.',
-    '2. Без рекламного отслеживания',
-    'BayanFrames не использует рекламные трекеры и поведенческую аналитику и никогда не продаёт данные пользователей.',
+    '2. Необязательная аналитика и без рекламы',
+    'BayanFrames не использует рекламные трекеры и не продаёт данные. С вашего согласия (Consent Mode v2) работает Google Analytics 4 (G-9BMSZRREX3) без рекламы.',
     '3. Проверенные источники',
     'Тексты и переводы загружаются из Quran.com API v4 и AlQuran Cloud; аудио — из Islamic Network, EveryAyah и MP3Quran.net.',
     '4. Ваши права (GDPR / CCPA)',
