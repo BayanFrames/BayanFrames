@@ -3720,7 +3720,7 @@ async function startServer() {
     const meta = getRouteSeoMeta(req.path, safeLang);
     const origin = resolvePublicOrigin(req);
     const canonicalUrl = `${origin}${meta.canonicalPath}`;
-    const ogImageUrl = `${origin}/og-image.png`;
+    const ogImageUrl = `${origin}/og-image.jpg?v=2`;
     const safeTitle = escapeHtmlText(meta.title);
     const safeDesc = escapeHtmlText(meta.description);
     const safeCanonical = escapeHtmlText(canonicalUrl);

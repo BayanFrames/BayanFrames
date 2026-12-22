@@ -128,7 +128,7 @@ input[type="range"] {
 
 @keyframes bayanEmblemToggle {
   0% {
-    transform: translate3d(-158.4375%, 0, 0);
+    transform: translate3d(-30.4167%, 0, 0);
   }
   100% {
     transform: translate3d(0, 0, 0);

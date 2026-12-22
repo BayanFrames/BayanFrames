@@ -55,74 +55,61 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       ? 'fill-[#C9953F] dark:fill-[#D8AE5A]'
       : 'fill-[#D8AE5A] dark:fill-[#C9953F]';
 
-  // Exact 8-point Rub el Hizb octagram (44/111 width = 34.9 in 120u, hole 15/111 = 11.9 diameter -> r=5.95)
+  // Exact 8-point Rub el Hizb octagram (matching favicon.svg 192x192 coordinates exactly)
   const starPathD =
     'M 0 -17.45 L 5.11 -12.34 L 12.34 -12.34 L 12.34 -5.11 L 17.45 0 L 12.34 5.11 L 12.34 12.34 L 5.11 12.34 L 0 17.45 L -5.11 12.34 L -12.34 12.34 L -12.34 5.11 L -17.45 0 L -12.34 -5.11 L -12.34 -12.34 L -5.11 -12.34 Z M 5.95 0 A 5.95 5.95 0 1 0 -5.95 0 A 5.95 5.95 0 1 0 5.95 0 Z';
 
+  // All 3 layers share identical inset-0 w-full h-full 192x192 coordinates so browser subpixel
+  // rounding can NEVER introduce a gap or misalignment next to the gold circle at any size.
   const renderEmblem = (wrapperClass: string) => (
     <span
       role="img"
       aria-label={alt}
       className={`relative inline-block shrink-0 select-none ${wrapperClass}`}
     >
-      {/* Static capsules layer (outer 88x37.3 each, stroke 9.5, 7.1u vertical gap) */}
-      <svg viewBox="0 0 120 120" className="relative z-0 block w-full h-full" fill="none" aria-hidden="true">
+      {/* Static centered pills layer (top cy=65, bot cy=127, exact symmetry around 96,96) */}
+      <svg viewBox="0 0 192 192" className="relative z-0 block w-full h-full" fill="none" aria-hidden="true">
         <rect
-          x="20.75"
-          y="23.9"
-          width="78.5"
-          height="27.8"
-          rx="13.9"
+          x="40"
+          y="45.2"
+          width="112"
+          height="39.6"
+          rx="19.8"
           className={capsuleStrokeClass}
-          strokeWidth="9.5"
+          strokeWidth="13.5"
         />
         <rect
-          x="20.75"
-          y="68.3"
-          width="78.5"
-          height="27.8"
-          rx="13.9"
+          x="40"
+          y="107.2"
+          width="112"
+          height="39.6"
+          rx="19.8"
           className={capsuleStrokeClass}
-          strokeWidth="9.5"
+          strokeWidth="13.5"
         />
       </svg>
 
-      {/* Isolated tight GPU layer for bold top gold circle sliding cleanly left -> right */}
+      {/* Gold circle slid left to exact inner-cap tangent (125.2, 65), r=20.9 (0.85u AA tuck, 0 gap) */}
       <span
         aria-hidden="true"
-        style={{
-          left: '71.125%',
-          top: '31.5%',
-          width: '26.6667%',
-          height: '26.6667%',
-          transform: 'translate(-50%, -50%)',
-        }}
-        className="pointer-events-none absolute z-10 block"
+        className={`pointer-events-none absolute inset-0 z-10 block w-full h-full ${toggleClass}`}
       >
-        <span className={`block w-full h-full ${toggleClass}`}>
-          <svg viewBox="0 0 32 32" className="block w-full h-full" fill="none">
-            <circle cx="16" cy="16" r="14.7" className={goldFillClass} />
-          </svg>
-        </span>
+        <svg viewBox="0 0 192 192" className="block w-full h-full" fill="none">
+          <circle cx="125.2" cy="65" r="20.9" className={goldFillClass} />
+        </svg>
       </span>
 
-      {/* Isolated GPU layer for bottom 8-point star rotating smoothly */}
+      {/* Bottom 8-point Rub el Hizb star dead-centered at (96, 127) */}
       <span
         aria-hidden="true"
-        style={{
-          left: '50%',
-          top: '68.5%',
-          width: '33.3333%',
-          height: '33.3333%',
-          transform: 'translate(-50%, -50%)',
-        }}
-        className="pointer-events-none absolute z-20 block"
+        style={{ transformOrigin: '50% 66.1458%' }}
+        className={`pointer-events-none absolute inset-0 z-20 block w-full h-full ${starClass}`}
       >
-        <span className={`block w-full h-full ${starClass}`}>
-          <svg viewBox="-20 -20 40 40" className="block w-full h-full" fill="none">
+        <svg viewBox="0 0 192 192" className="block w-full h-full" fill="none">
+          <g transform="translate(96 127) scale(1.42)">
             <path d={starPathD} fillRule="evenodd" className={goldFillClass} />
-          </svg>
-        </span>
+          </g>
+        </svg>
       </span>
     </span>
   );
@@ -133,16 +120,16 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
   const containerSurfaceClass =
     variant === 'dark'
-      ? 'bg-[#111520] ring-1 ring-[#282C38]'
+      ? 'bg-[#111520] ring-1 ring-inset ring-[#282C38]'
       : variant === 'light'
-      ? 'bg-[#F8F9FD] ring-1 ring-[#E5E6EA]'
-      : 'bg-[#111520] dark:bg-[#F8F9FD] ring-1 ring-[#282C38] dark:ring-[#E5E6EA]';
+      ? 'bg-[#F8F9FD] ring-1 ring-inset ring-[#E5E6EA]'
+      : 'bg-[#111520] dark:bg-[#F8F9FD] ring-1 ring-inset ring-[#282C38] dark:ring-[#E5E6EA]';
 
   return (
     <span
       className={`relative inline-flex items-center justify-center overflow-hidden rounded-[22%] shrink-0 select-none ${containerSurfaceClass} ${className}`}
     >
-      {renderEmblem('w-[86%] h-[86%]')}
+      {renderEmblem('w-full h-full')}
     </span>
   );
 };

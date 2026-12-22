@@ -79,7 +79,7 @@ export default defineConfig(() => {
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          globIgnores: ['**/og-image.png', 'assets/**', 'sw.js', 'workbox-*.js'],
+          globIgnores: ['**/og-image.png', '**/og-image.jpg', 'assets/**', 'sw.js', 'workbox-*.js'],
           runtimeCaching: [
             {
               urlPattern: ({ url }) => url.pathname.startsWith('/api/'),

@@ -26,7 +26,7 @@ const EN_ROUTE_META: Record<RouteKey, RouteSeoMeta> = {
     canonicalPath: '/',
     title: 'BayanFrames — Free Quran Video & Recitation Studio',
     description:
-      'Create free Quran recitation videos in 9:16 Reels, 1:1, and 16:9 YouTube formats with Uthmani calligraphy, 105 editions, and synced reciters.',
+      'Create free Quran recitation videos in 9:16 Reels, 1:1, and 16:9 YouTube formats with Uthmani calligraphy, 105 editions, and 167 synced reciters.',
     ogType: 'website',
     robots: 'index, follow',
   },

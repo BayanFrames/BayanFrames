@@ -43,45 +43,39 @@ function renderBayanEmblemOffscreen(sizePx: number, isBright: boolean): HTMLCanv
   octx.clearRect(0, 0, targetPx, targetPx);
   octx.save();
 
-  // 1. Crisp rounded-square tile rendered at 100% internal opacity so layers never bleed through
-  const strokeW = Math.max(2, targetPx * 0.025);
-  const inset = strokeW / 2;
-  const tileSize = targetPx - strokeW;
-  const emblemRadius = tileSize * 0.22;
-
-  octx.beginPath();
-  octx.roundRect(inset, inset, tileSize, tileSize, emblemRadius);
-  octx.fillStyle = isBright ? 'rgba(248, 249, 253, 0.84)' : 'rgba(17, 21, 32, 0.82)';
-  octx.fill();
-  octx.lineWidth = strokeW;
-  octx.strokeStyle = isBright ? 'rgba(217, 223, 236, 0.88)' : 'rgba(212, 168, 83, 0.45)';
-  octx.stroke();
-
-  // 2. Inner 86% emblem (120x120 viewBox matching BrandLogo.tsx exactly)
-  const innerPad = targetPx * 0.07;
-  const u = (targetPx - innerPad * 2) / 120;
-  octx.translate(innerPad, innerPad);
+  // Direct 192x192 coordinate space matching BrandLogo.tsx & favicon.svg exactly
+  const u = targetPx / 192;
   octx.scale(u, u);
 
-  // Two horizontal rounded capsules
-  octx.strokeStyle = isBright ? '#1A1C28' : '#F2F2F4';
-  octx.lineWidth = 9.5;
+  // 1. Crisp rounded-square tile rendered at 100% internal opacity so layers never bleed through
   octx.beginPath();
-  octx.roundRect(20.75, 23.9, 78.5, 27.8, 13.9);
-  octx.stroke();
-  octx.beginPath();
-  octx.roundRect(20.75, 68.3, 78.5, 27.8, 13.9);
+  octx.roundRect(4, 4, 184, 184, 42);
+  octx.fillStyle = isBright ? 'rgba(248, 249, 253, 0.88)' : 'rgba(17, 21, 32, 0.86)';
+  octx.fill();
+  octx.lineWidth = 4;
+  octx.strokeStyle = isBright ? 'rgba(217, 223, 236, 0.9)' : 'rgba(212, 168, 83, 0.45)';
   octx.stroke();
 
-  // Top-right gold circle (r=14.7 matches BrandLogo's 32px-box r=14.7 -> crisp bold toggle dot)
+  // 2. Two horizontal rounded capsules centered at (96, 96) with top cy=65, bottom cy=127
+  octx.strokeStyle = isBright ? '#1A1C28' : '#F2F2F4';
+  octx.lineWidth = 13.5;
+  octx.beginPath();
+  octx.roundRect(40, 45.2, 112, 39.6, 19.8);
+  octx.stroke();
+  octx.beginPath();
+  octx.roundRect(40, 107.2, 112, 39.6, 19.8);
+  octx.stroke();
+
+  // 3. Top-right gold circle slid left to exact inner-cap tangent (125.2, 65), r=20.9 (0.85u AA tuck, 0 gap)
   octx.fillStyle = isBright ? '#C9953F' : '#D8AE5A';
   octx.beginPath();
-  octx.arc(85.35, 37.8, 14.7, 0, Math.PI * 2);
+  octx.arc(125.2, 65, 20.9, 0, Math.PI * 2);
   octx.fill();
 
-  // Bottom 8-point Rub el Hizb octagram centered at (60, 82.2)
+  // 4. Bottom 8-point Rub el Hizb octagram dead-centered at (96, 127)
   octx.save();
-  octx.translate(60, 82.2);
+  octx.translate(96, 127);
+  octx.scale(1.42, 1.42);
   octx.beginPath();
   octx.moveTo(0, -17.45);
   octx.lineTo(5.11, -12.34);
