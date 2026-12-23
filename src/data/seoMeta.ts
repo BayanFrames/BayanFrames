@@ -34,7 +34,7 @@ const EN_ROUTE_META: Record<RouteKey, RouteSeoMeta> = {
     canonicalPath: '/studio',
     title: 'Quran Video Studio & Verse Editor | BayanFrames',
     description:
-      'Design Quran videos with 114 surahs, 16+ Arabic fonts, calm nature backgrounds, ambient audio, and instant watermark-free multi-format export.',
+      'Design Quran videos with 114 surahs, 16+ Arabic fonts, calm nature backgrounds, and instant watermark-free multi-format export.',
     ogType: 'website',
     robots: 'index, follow',
   },
@@ -142,7 +142,7 @@ const LOCALIZED_HOME_STUDIO_OVERRIDES: Partial<
     studio: {
       title: 'Studio Video Al-Qur’an & Editor Ayat | BayanFrames',
       description:
-        'Rancang video Al-Qur’an dengan 114 surah, 16+ font Arab, latar alam tenang, suara alam, dan ekspor langsung tanpa watermark.',
+        'Rancang video Al-Qur’an dengan 114 surah, 16+ font Arab, latar alam tenang, dan ekspor langsung tanpa watermark.',
     },
   },
   tr: {

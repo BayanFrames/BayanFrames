@@ -357,7 +357,7 @@ export const STUDIO_PRESETS: StudioPreset[] = [
   {
     id: 'preset-mulk-night-video',
     name: 'Surah Al-Mulk · Night Reflections',
-    summary: '9:16 Real Starlapse Video · Amiri Quran · Night Crickets',
+    summary: '9:16 Real Starlapse Video · Amiri Quran',
     formatId: 'reels-tiktok-shorts',
     background: {
       kind: 'video',
@@ -417,7 +417,7 @@ export const STUDIO_PRESETS: StudioPreset[] = [
   {
     id: 'preset-kahf-friday-video',
     name: 'Surah Al-Kahf · Jumu’ah Rain',
-    summary: '4:5 Portrait · Real Rainfall Video · Rain on Leaves Ambience',
+    summary: '4:5 Portrait · Real Rainfall Video',
     formatId: 'ig-portrait',
     background: {
       kind: 'video',
@@ -466,7 +466,7 @@ export const STUDIO_PRESETS: StudioPreset[] = [
   {
     id: 'preset-ash-sharh',
     name: 'Relief After Hardship',
-    summary: '9:16 Reels / Shorts · Desert Dusk · Amiri Gold · Gentle Wind',
+    summary: '9:16 Reels / Shorts · Desert Dusk · Amiri Gold',
     formatId: 'reels-tiktok-shorts',
     background: {
       kind: 'photo',
@@ -525,7 +525,7 @@ export const STUDIO_PRESETS: StudioPreset[] = [
   {
     id: 'preset-fajr-tranquil-waves',
     name: 'Reassured Soul · Al-Fajr',
-    summary: '9:16 Vertical Video · Real Ocean Waves · Sea Surf Ambience',
+    summary: '9:16 Vertical Video · Real Ocean Waves',
     formatId: 'reels-tiktok-shorts',
     background: {
       kind: 'video',
@@ -608,7 +608,7 @@ export const STUDIO_PRESETS: StudioPreset[] = [
   {
     id: 'preset-duha-dawn-birds',
     name: 'Ad-Duha · Morning Sanctuary',
-    summary: '4:5 Portrait Video · Misty Pine Forest · Dawn Forest Birds',
+    summary: '4:5 Portrait Video · Misty Pine Forest',
     formatId: 'ig-portrait',
     background: {
       kind: 'video',
@@ -1256,7 +1256,7 @@ export const STUDIO_PRESETS: StudioPreset[] = [
   {
     id: 'preset-winter-snow-forest',
     name: 'Winter Snowfall · Al-Asr',
-    summary: '9:16 Real Snow Video · Scheherazade New · Crisp Alpine Wind',
+    summary: '9:16 Real Snow Video · Scheherazade New',
     formatId: 'reels-tiktok-shorts',
     background: {
       kind: 'video',
