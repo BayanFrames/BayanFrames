@@ -14,8 +14,9 @@ import {
   exportProjectVideo,
 } from '../services/videoExporter';
 import { getTotalDuration } from '../services/canvasRenderer';
-import { Translations } from '../data/i18n';
+import { AppLanguage, Translations } from '../data/i18n';
 import { PeakEndWinBadge, SlidingSegmentedControl } from './MotionPrimitives';
+import { SupportShareCard } from './SupportShareCard';
 
 function formatFriendlyExportError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err || '');
@@ -211,6 +212,7 @@ interface ExportViewProps {
   results: ExportResult[];
   onAddResult: (result: ExportResult) => void;
   onRemoveResult: (index: number) => void;
+  language?: AppLanguage;
   t: Translations;
 }
 
@@ -231,6 +233,7 @@ export const ExportView: React.FC<ExportViewProps> = ({
   results,
   onAddResult,
   onRemoveResult,
+  language = 'ar',
   t,
 }) => {
   const [progressPct, setProgressPct] = useState(0);
@@ -908,6 +911,9 @@ export const ExportView: React.FC<ExportViewProps> = ({
                     {creditsCaptionText}
                   </pre>
                 </div>
+
+                {/* Gentle Share-to-Support Prompt (Zero Ads, Zero Paywalls) */}
+                <SupportShareCard language={language} />
 
                 {/* Additional Rendered Videos */}
                 {previousResults.length > 0 && (

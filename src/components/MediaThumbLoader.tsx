@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { ProceduralDesignId } from '../../types';
 import { drawProceduralDesign } from '../services/canvasRenderer';
@@ -29,7 +29,7 @@ export const LoadingMediaOverlay: React.FC<LoadingMediaOverlayProps> = ({
 
   const bgClass =
     tone === 'backdrop'
-      ? 'bg-black/45 backdrop-blur-[1px]'
+      ? 'bg-black/50'
       : 'bg-slate-200/95 dark:bg-[#161922]';
 
   const shimmerGradient =
@@ -43,7 +43,7 @@ export const LoadingMediaOverlay: React.FC<LoadingMediaOverlayProps> = ({
       className={`pointer-events-none absolute inset-0 z-10 overflow-hidden flex items-center justify-center ${bgClass} ${className}`}
     >
       <span className={`bayan-shimmer-sweep absolute inset-0 ${shimmerGradient}`} />
-      <div className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-white/85 dark:bg-[#0D0F14]/80 border border-slate-200/80 dark:border-white/10 px-2 py-1 shadow-sm backdrop-blur-sm">
+      <div className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-white/92 dark:bg-[#0D0F14]/90 border border-slate-200/80 dark:border-white/10 px-2 py-1 shadow-sm">
         <Loader2
           className={`${iconSizeClass} animate-spin text-[#B8862D] dark:text-[#D4A853] shrink-0`}
         />
@@ -79,26 +79,22 @@ export const LoadedImage: React.FC<LoadedImageProps> = ({
   onError,
   ...rest
 }) => {
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
 
   useEffect(() => {
-    setStatus('loading');
+    const node = imgRef.current;
+    if (node && node.complete && node.naturalWidth > 0) {
+      setStatus('loaded');
+    } else {
+      setStatus('loading');
+    }
   }, [src]);
-
-  const imgRefCallback = useCallback(
-    (node: HTMLImageElement | null) => {
-      if (node && node.complete && node.naturalWidth > 0) {
-        setStatus('loaded');
-      }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [src]
-  );
 
   return (
     <div className={wrapperClassName}>
       <img
-        ref={imgRefCallback}
+        ref={imgRef}
         src={src}
         alt={alt}
         referrerPolicy={referrerPolicy}

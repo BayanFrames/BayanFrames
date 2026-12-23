@@ -289,46 +289,38 @@ input[type="range"] {
 
 .bayan-emblem-toggle-curtain {
   animation: bayanEmblemToggle 600ms cubic-bezier(0.25, 1, 0.5, 1) 480ms both;
-  will-change: transform;
   backface-visibility: hidden;
 }
 
 .bayan-emblem-star-curtain {
   animation: bayanEmblemStar 620ms cubic-bezier(0.25, 1, 0.5, 1) 470ms both;
-  will-change: transform;
   backface-visibility: hidden;
 }
 
 .bayan-emblem-toggle-header {
   animation: bayanEmblemToggle 560ms cubic-bezier(0.25, 1, 0.5, 1) 200ms both;
-  will-change: transform;
   backface-visibility: hidden;
 }
 
 .bayan-emblem-star-header {
   animation: bayanEmblemStar 580ms cubic-bezier(0.25, 1, 0.5, 1) 180ms both;
-  will-change: transform;
   backface-visibility: hidden;
 }
 
 .bayan-mode-enter {
   animation: bayanModeEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: opacity, transform;
 }
 
 .bayan-logo-enter {
   animation: bayanLogoEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
-  will-change: opacity, transform;
 }
 
 .bayan-logo-halo {
   animation: bayanLogoHalo 520ms cubic-bezier(0.22, 1, 0.36, 1) 90ms both;
-  will-change: opacity, transform;
 }
 
 .bayan-brand-reveal {
   animation: bayanBrandSlideLtr 440ms cubic-bezier(0.22, 1, 0.36, 1) 300ms both;
-  will-change: opacity, transform;
 }
 
 .bayan-brand-after-curtain .bayan-logo-enter {
@@ -357,12 +349,10 @@ input[type="range"] {
 
 .bayan-header-controls-enter {
   animation: bayanHeaderControlsEnter 360ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both;
-  will-change: opacity, transform;
 }
 
 .bayan-studio-stage-enter {
   animation: bayanStudioStageEnter 420ms cubic-bezier(0.22, 1, 0.36, 1) 100ms both;
-  will-change: opacity, transform;
 }
 
 .bayan-arrow-bob {
@@ -373,13 +363,11 @@ input[type="range"] {
 .bayan-dropdown-down {
   animation: bayanDropdownDown 170ms cubic-bezier(0.16, 1, 0.3, 1) both;
   transform-origin: var(--origin-x, 50%) top;
-  will-change: opacity, transform;
 }
 
 .bayan-dropdown-up {
   animation: bayanDropdownUp 170ms cubic-bezier(0.16, 1, 0.3, 1) both;
   transform-origin: var(--origin-x, 50%) bottom;
-  will-change: opacity, transform;
 }
 
 /* Principle #1: Exaggeration — whole console/lock shakes horizontally on error */
@@ -406,7 +394,6 @@ input[type="range"] {
 
 .bayan-shake {
   animation: bayanShake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
-  will-change: transform;
 }
 
 /* Principle #3: Staggering — crisp cascaded reveal capped under 300ms */
@@ -423,7 +410,6 @@ input[type="range"] {
 
 .bayan-stagger-item {
   animation: bayanStaggerIn 220ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger-delay, 0ms) both;
-  will-change: opacity, transform;
 }
 
 /* Principle #4: Squash and stretch — soft elastic rebound on segmented indicator & buttons */
@@ -441,7 +427,6 @@ input[type="range"] {
 
 .bayan-pill-stretch {
   animation: bayanPillStretch 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform;
 }
 
 .bayan-squash-press {
@@ -506,7 +491,6 @@ input[type="range"] {
 
 .bayan-follow-through {
   animation: bayanFollowThrough 210ms cubic-bezier(0.16, 1, 0.3, 1) 65ms both;
-  will-change: opacity, transform;
 }
 
 /* Principle #12: Arcs — curved rotational arc settle rather than rigid linear drop */
@@ -546,7 +530,6 @@ input[type="range"] {
 
 .bayan-arc-enter {
   animation: bayanArcEnter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: opacity, transform;
 }
 
 /* Principle #16: Secondary action — radial burst halo & check pop backing up primary clicks */
@@ -563,7 +546,6 @@ input[type="range"] {
 
 .bayan-burst-ring {
   animation: bayanBurstRing 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  will-change: opacity, transform;
 }
 
 @keyframes bayanPopCheck {
@@ -583,7 +565,6 @@ input[type="range"] {
 
 .bayan-pop-check {
   animation: bayanPopCheck 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: opacity, transform;
 }
 
 /* Principle #19: Peak-end rule — crisp stroke draw on celebratory checkmark */
@@ -619,7 +600,6 @@ input[type="range"] {
 .bayan-modal-origin-in {
   animation: bayanModalOriginIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
   transform-origin: center bottom;
-  will-change: opacity, transform;
 }
 
 /* Hide default number input spinners for custom modern steppers */
@@ -657,12 +637,10 @@ input[type="range"] {
 
 .bayan-count-up {
   animation: bayanCountUp 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: opacity, transform;
 }
 
 .bayan-count-down {
   animation: bayanCountDown 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: opacity, transform;
 }
 
 @keyframes bayanShimmerSweep {

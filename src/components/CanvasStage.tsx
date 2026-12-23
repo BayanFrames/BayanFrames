@@ -97,7 +97,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const [isAudioBuffering, setIsAudioBuffering] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const currentTimeRef = useRef(0);
-  currentTimeRef.current = currentTime;
+  const lastUiTimeCommitRef = useRef(0);
+  const lastUiSlideIdxRef = useRef(-1);
+  const renderFrameAtTimeRef = useRef<((timeSec: number, playing: boolean) => void) | null>(null);
   const [showSafeZone, setShowSafeZone] = useState(false);
   const [audioMuted, setAudioMuted] = useState(false);
   const [fontsReady, setFontsReady] = useState(0);
@@ -546,6 +548,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       anchorProjectTime: number
     ) => {
       const startPerf = performance.now();
+      lastUiTimeCommitRef.current = startPerf;
+      lastUiSlideIdxRef.current = getActiveSlideAtTime(slidesRef.current, anchorProjectTime).slideIndex;
       const tick = (now: number) => {
         if (cancelled || playbackSessionRef.current.id !== sessionId) return;
 
@@ -576,12 +580,24 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           stopScheduledWebAudio();
           currentTimeRef.current = 0;
           setCurrentTime(0);
+          renderFrameAtTimeRef.current?.(0, false);
           setIsPlaying(false);
           return;
         }
 
         currentTimeRef.current = next;
-        setCurrentTime(next);
+        renderFrameAtTimeRef.current?.(next, true);
+
+        const activeSlideIdx = getActiveSlideAtTime(slidesRef.current, next).slideIndex;
+        if (
+          activeSlideIdx !== lastUiSlideIdxRef.current ||
+          now - lastUiTimeCommitRef.current >= 85
+        ) {
+          lastUiSlideIdxRef.current = activeSlideIdx;
+          lastUiTimeCommitRef.current = now;
+          setCurrentTime(next);
+        }
+
         rafId = requestAnimationFrame(tick);
       };
       rafId = requestAnimationFrame(tick);
@@ -798,65 +814,78 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     }
   }, [isPlaying, activeAtPlayhead.slideIndex]);
 
-  // Render Canvas Preview at responsive preview resolution scaled crisply for active zoom
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const previewScale = Math.min(
-      1,
-      (1280 * Math.max(1, zoomScale)) / Math.max(targetW, targetH)
-    );
-    const renderW = Math.round((targetW * previewScale) / 2) * 2;
-    const renderH = Math.round((targetH * previewScale) / 2) * 2;
+  const drawFrameAtTime = useCallback(
+    (timeSec: number, playing: boolean) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const previewScale = Math.min(
+        1,
+        (1280 * Math.max(1, zoomScale)) / Math.max(targetW, targetH)
+      );
+      const renderW = Math.round((targetW * previewScale) / 2) * 2;
+      const renderH = Math.round((targetH * previewScale) / 2) * 2;
 
-    if (canvas.width !== renderW || canvas.height !== renderH) {
-      canvas.width = renderW;
-      canvas.height = renderH;
-    }
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    // When paused right at a slide boundary (slideElapsed === 0), preview at steady-state text opacity
-    let previewTimeSec = currentTime;
-    if (!isPlaying) {
-      const atBoundary = getActiveSlideAtTime(project.slides, currentTime);
-      if (atBoundary.slide && atBoundary.slideElapsed < 0.01) {
-        previewTimeSec =
-          currentTime + Math.min(0.45, atBoundary.slideDuration * 0.25);
+      if (canvas.width !== renderW || canvas.height !== renderH) {
+        canvas.width = renderW;
+        canvas.height = renderH;
       }
-    }
 
-    renderStudioFrame({
-      ctx,
-      width: renderW,
-      height: renderH,
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      // When paused right at a slide boundary (slideElapsed === 0), preview at steady-state text opacity
+      let previewTimeSec = timeSec;
+      if (!playing) {
+        const atBoundary = getActiveSlideAtTime(project.slides, timeSec);
+        if (atBoundary.slide && atBoundary.slideElapsed < 0.01) {
+          previewTimeSec =
+            timeSec + Math.min(0.45, atBoundary.slideDuration * 0.25);
+        }
+      }
+
+      renderStudioFrame({
+        ctx,
+        width: renderW,
+        height: renderH,
+        project,
+        timeSec: previewTimeSec,
+        totalDurationSec: totalDuration,
+        bgImage,
+        bgVideo,
+        bgPosterImage,
+        watermarkImage,
+        showSafeZone,
+        safeZoneType: format.safeZone,
+      });
+    },
+    [
       project,
-      timeSec: previewTimeSec,
-      totalDurationSec: totalDuration,
+      totalDuration,
       bgImage,
       bgVideo,
       bgPosterImage,
       watermarkImage,
       showSafeZone,
-      safeZoneType: format.safeZone,
-    });
-  }, [
-    project,
-    currentTime,
-    isPlaying,
-    fontsReady,
-    totalDuration,
-    bgImage,
-    bgVideo,
-    bgPosterImage,
-    watermarkImage,
-    showSafeZone,
-    format.safeZone,
-    targetW,
-    targetH,
-    zoomScale,
-  ]);
+      format.safeZone,
+      targetW,
+      targetH,
+      zoomScale,
+    ]
+  );
+
+  renderFrameAtTimeRef.current = drawFrameAtTime;
+
+  // Render Canvas Preview whenever visual settings change or when scrubbing/paused
+  useEffect(() => {
+    drawFrameAtTime(currentTimeRef.current, isPlaying);
+  }, [drawFrameAtTime, isPlaying, fontsReady]);
+
+  // Redraw immediately when user seeks/clamps while paused (playback redraws directly in rAF)
+  useEffect(() => {
+    if (!isPlaying) {
+      drawFrameAtTime(currentTimeRef.current, false);
+    }
+  }, [currentTime, isPlaying, drawFrameAtTime]);
 
   return (
     <section className="w-full lg:flex-1 flex flex-col min-w-0 lg:min-h-0 bg-[#F4F5F7] dark:bg-[#0D0F14]">
@@ -1081,13 +1110,13 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               <div
                 role="status"
                 aria-live="polite"
-                className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center overflow-hidden bg-black/30 backdrop-blur-[1px]"
+                className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center overflow-hidden bg-black/40"
               >
                 {!bgVideoError && (
                   <span className="bayan-shimmer-sweep absolute inset-0 bg-gradient-to-r from-transparent via-[#D4A853]/20 to-transparent" />
                 )}
                 <div
-                  className={`relative z-10 inline-flex items-center gap-2.5 rounded-xl border border-white/15 bg-[#0D0F14]/88 text-xs font-medium text-white shadow-xl backdrop-blur-md ${
+                  className={`relative z-10 inline-flex items-center gap-2.5 rounded-xl border border-white/15 bg-[#0D0F14]/92 text-xs font-medium text-white shadow-xl ${
                     project.background.kind === 'video' || project.background.kind === 'custom-video'
                       ? 'px-4 py-2.5'
                       : 'p-3 rounded-full'

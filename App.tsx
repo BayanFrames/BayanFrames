@@ -1509,6 +1509,7 @@ export function App() {
               return prev.filter((_, i) => i !== idx);
             })
           }
+          language={language}
           t={t}
         />
       )}

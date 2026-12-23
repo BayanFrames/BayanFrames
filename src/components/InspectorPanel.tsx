@@ -888,7 +888,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     const selected =
                       project.background.kind === 'video' &&
                       project.background.videoId === vid.id;
-                    const shouldPlayThumb = selected || hoveredVideoId === vid.id;
+                    const shouldPlayThumb = hoveredVideoId === vid.id;
                     const isThumbLoading = shouldPlayThumb && Boolean(loadingThumbVideos[vid.id]);
                     return (
                       <button
@@ -926,21 +926,21 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                               loop
                               muted
                               playsInline
-                              preload="auto"
+                              preload="metadata"
                               onLoadStart={() =>
-                                setLoadingThumbVideos((prev) => ({ ...prev, [vid.id]: true }))
+                                setLoadingThumbVideos((prev) => (prev[vid.id] ? prev : { ...prev, [vid.id]: true }))
                               }
                               onWaiting={() =>
-                                setLoadingThumbVideos((prev) => ({ ...prev, [vid.id]: true }))
+                                setLoadingThumbVideos((prev) => (prev[vid.id] ? prev : { ...prev, [vid.id]: true }))
                               }
                               onLoadedData={() =>
-                                setLoadingThumbVideos((prev) => ({ ...prev, [vid.id]: false }))
+                                setLoadingThumbVideos((prev) => (prev[vid.id] ? { ...prev, [vid.id]: false } : prev))
                               }
                               onCanPlay={() =>
-                                setLoadingThumbVideos((prev) => ({ ...prev, [vid.id]: false }))
+                                setLoadingThumbVideos((prev) => (prev[vid.id] ? { ...prev, [vid.id]: false } : prev))
                               }
                               onError={() =>
-                                setLoadingThumbVideos((prev) => ({ ...prev, [vid.id]: false }))
+                                setLoadingThumbVideos((prev) => (prev[vid.id] ? { ...prev, [vid.id]: false } : prev))
                               }
                               className="absolute inset-0 w-full h-full object-cover"
                             />

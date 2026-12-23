@@ -115,7 +115,7 @@ export const HOME_COPY: Record<AppLanguage, HomeCopy> = {
     ctaSignIn: 'Sign In / Create Account',
     ctaSignedIn: 'Signed in as',
     shareWorldwideText:
-      'Help carry the Quran worldwide — share BayanFrames with family, teachers, and creators so more hearts hear it.',
+      'To support us and keep BayanFrames free for everyone, share this studio with friends, teachers, and creators so more hearts hear the Quran.',
     shareLinkBtn: 'Tell Others / Share',
     shareLinkCopied: 'Link Copied',
     footerNote: 'Authentic Quran typography & natural soundscapes.',
@@ -177,7 +177,7 @@ export const HOME_COPY: Record<AppLanguage, HomeCopy> = {
     ctaSignIn: 'تسجيل الدخول / إنشاء حساب',
     ctaSignedIn: 'مسجّل باسم',
     shareWorldwideText:
-      'ساهم في إيصال القرآن الكريم حول العالم — شارك فريمز بيان مع أهلك ومعلميك وصنّاع المحتوى ليصل خيره إلى كل مكان.',
+      'لدعمنا والمساهمة في استمرار بيان فريمز مجاناً للجميع، شارك هذا الاستوديو مع أهلك ومعلميك وصنّاع المحتوى لتعمّ الفائدة.',
     shareLinkBtn: 'انشرها لغيرك',
     shareLinkCopied: 'تم نسخ الرابط',
     footerNote: 'الخط القرآني الأصيل ومؤثرات الطبيعة الهادئة.',

@@ -48,18 +48,69 @@ export const HomePage: React.FC<HomePageProps> = ({
   const t = getTranslations(language);
   const isRtl = isRtlLanguage(language);
   const DirectionArrow = isRtl ? ArrowLeft : ArrowRight;
-  const [heroVideoLoading, setHeroVideoLoading] = useState(true);
+  const [heroVideoLoading, setHeroVideoLoading] = useState(false);
+  const [shouldMountHeroVideo, setShouldMountHeroVideo] = useState(false);
   const [copiedShareLink, setCopiedShareLink] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const heroVideoRef = useRef<HTMLVideoElement | null>(null);
   const shareTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const conn =
+      typeof navigator !== 'undefined'
+        ? (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+        : undefined;
+    if (!prefersReduced && !conn?.saveData) {
+      setShouldMountHeroVideo(true);
+      setHeroVideoLoading(true);
+    }
     return () => {
       if (shareTimerRef.current) {
         window.clearTimeout(shareTimerRef.current);
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!shouldMountHeroVideo) return;
+    const videoEl = heroVideoRef.current;
+    if (!videoEl) return;
+
+    if (videoEl.readyState >= 2) {
+      setHeroVideoLoading(false);
+    }
+
+    let isInView = true;
+    const syncPlayback = () => {
+      if (!videoEl) return;
+      if (isInView && document.visibilityState === 'visible') {
+        videoEl.play().catch(() => {});
+      } else {
+        videoEl.pause();
+      }
+    };
+
+    const observer =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              isInView = Boolean(entries[0]?.isIntersecting);
+              syncPlayback();
+            },
+            { threshold: 0.1 }
+          )
+        : null;
+
+    observer?.observe(videoEl);
+    document.addEventListener('visibilitychange', syncPlayback);
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange', syncPlayback);
+    };
+  }, [shouldMountHeroVideo]);
 
   const handleShareWorldwide = async () => {
     const shareUrl = typeof window !== 'undefined' ? window.location.origin : '';
@@ -376,28 +427,27 @@ export const HomePage: React.FC<HomePageProps> = ({
                     wrapperClassName="absolute inset-0 w-full h-full bg-[#0D0F14]"
                     className="w-full h-full object-cover"
                   />
-                  <video
-                    ref={(el) => {
-                      if (el && el.readyState >= 2 && heroVideoLoading) {
-                        setHeroVideoLoading(false);
-                      }
-                    }}
-                    src={heroVideo.src}
-                    poster={heroVideo.poster || heroPhotoFallback.src}
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                    onLoadStart={() => setHeroVideoLoading(true)}
-                    onWaiting={() => setHeroVideoLoading(true)}
-                    onLoadedData={() => setHeroVideoLoading(false)}
-                    onCanPlay={() => setHeroVideoLoading(false)}
-                    onError={() => setHeroVideoLoading(false)}
-                    aria-hidden="true"
-                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
-                  />
+                  {shouldMountHeroVideo && (
+                    <video
+                      ref={heroVideoRef}
+                      src={heroVideo.src}
+                      poster={heroVideo.poster || heroPhotoFallback.src}
+                      autoPlay
+                      muted
+                      loop
+                      playsInline
+                      preload="metadata"
+                      onLoadStart={() => setHeroVideoLoading(true)}
+                      onWaiting={() => setHeroVideoLoading(true)}
+                      onLoadedData={() => setHeroVideoLoading(false)}
+                      onCanPlay={() => setHeroVideoLoading(false)}
+                      onError={() => setHeroVideoLoading(false)}
+                      aria-hidden="true"
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
+                    />
+                  )}
                   <LoadingMediaOverlay
-                    visible={heroVideoLoading}
+                    visible={shouldMountHeroVideo && heroVideoLoading}
                     tone="backdrop"
                     spinnerSize="sm"
                     className="z-[2]"

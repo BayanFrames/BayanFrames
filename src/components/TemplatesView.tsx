@@ -20,6 +20,7 @@ interface TemplatesViewProps {
 
 export const TemplatesView: React.FC<TemplatesViewProps> = ({ onApplyPreset, language, t }) => {
   const [loadingMap, setLoadingMap] = useState<Record<string, boolean>>({});
+  const [hoveredPresetId, setHoveredPresetId] = useState<string | null>(null);
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const DirectionArrow = isRtlLanguage(language) ? ArrowLeft : ArrowRight;
 
@@ -77,6 +78,20 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({ onApplyPreset, lan
               >
                 {/* Visual Preview Thumbnail */}
                 <div
+                  onMouseEnter={() => {
+                    if (video) setHoveredPresetId(preset.id);
+                  }}
+                  onMouseLeave={() => {
+                    setHoveredPresetId((prev) => (prev === preset.id ? null : prev));
+                    setLoadingMap((prev) => (prev[preset.id] ? { ...prev, [preset.id]: false } : prev));
+                  }}
+                  onFocus={() => {
+                    if (video) setHoveredPresetId(preset.id);
+                  }}
+                  onBlur={() => {
+                    setHoveredPresetId((prev) => (prev === preset.id ? null : prev));
+                    setLoadingMap((prev) => (prev[preset.id] ? { ...prev, [preset.id]: false } : prev));
+                  }}
                   className="relative h-64 w-full overflow-hidden flex items-center justify-center p-5 text-center bg-slate-200 dark:bg-[#161922]"
                   style={design ? { background: design.previewBg } : undefined}
                 >
@@ -100,38 +115,34 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({ onApplyPreset, lan
                       className="w-full h-full object-cover"
                     />
                   )}
-                  {video && (
+                  {video && hoveredPresetId === preset.id && (
                     <video
-                      ref={(el) => {
-                        if (el && el.readyState >= 2 && loadingMap[preset.id]) {
-                          setLoadingMap((prev) => ({ ...prev, [preset.id]: false }));
-                        }
-                      }}
                       src={video.src}
                       poster={video.poster}
                       autoPlay
                       loop
                       muted
                       playsInline
+                      preload="metadata"
                       onLoadStart={() =>
-                        setLoadingMap((prev) => ({ ...prev, [preset.id]: true }))
+                        setLoadingMap((prev) => (prev[preset.id] ? prev : { ...prev, [preset.id]: true }))
                       }
                       onWaiting={() =>
-                        setLoadingMap((prev) => ({ ...prev, [preset.id]: true }))
+                        setLoadingMap((prev) => (prev[preset.id] ? prev : { ...prev, [preset.id]: true }))
                       }
                       onLoadedData={() =>
-                        setLoadingMap((prev) => ({ ...prev, [preset.id]: false }))
+                        setLoadingMap((prev) => (prev[preset.id] ? { ...prev, [preset.id]: false } : prev))
                       }
                       onCanPlay={() =>
-                        setLoadingMap((prev) => ({ ...prev, [preset.id]: false }))
+                        setLoadingMap((prev) => (prev[preset.id] ? { ...prev, [preset.id]: false } : prev))
                       }
                       onError={() =>
-                        setLoadingMap((prev) => ({ ...prev, [preset.id]: false }))
+                        setLoadingMap((prev) => (prev[preset.id] ? { ...prev, [preset.id]: false } : prev))
                       }
                       className="absolute inset-0 w-full h-full object-cover"
                     />
                   )}
-                  {video && loadingMap[preset.id] && (
+                  {video && hoveredPresetId === preset.id && loadingMap[preset.id] && (
                     <>
                       <LoadingMediaOverlay
                         visible
@@ -142,7 +153,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({ onApplyPreset, lan
                       <div
                         role="status"
                         aria-live="polite"
-                        className="absolute top-11 right-3 z-20 inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-black/75 px-2 py-1 text-[10px] font-medium text-white backdrop-blur-sm pointer-events-none"
+                        className="absolute top-11 right-3 z-20 inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-black/80 px-2 py-1 text-[10px] font-medium text-white pointer-events-none"
                       >
                         <Loader2 className="w-3 h-3 animate-spin text-[#D4A853]" aria-hidden="true" />
                         <span>{t.loadingVideo}</span>
