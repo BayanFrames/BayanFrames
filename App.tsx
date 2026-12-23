@@ -364,7 +364,7 @@ export function App() {
 
     const meta = getRouteSeoMeta(routeForMeta, language);
     const canonicalUrl = `${window.location.origin}${meta.canonicalPath}`;
-    const ogImageUrl = `${window.location.origin}/og-image.jpg?v=3`;
+    const ogImageUrl = `${window.location.origin}/og-image.jpg?v=4`;
 
     document.title = meta.title;
     upsertMeta('name', 'description', meta.description);
