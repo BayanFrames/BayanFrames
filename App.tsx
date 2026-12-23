@@ -114,7 +114,7 @@ function createInitialProject(): StudioProject {
       motion: 'static',
     },
     typography: {
-      arabicFont: 'Kufam',
+      arabicFont: 'Almarai',
       translationFont: 'Plus Jakarta Sans',
       arabicScale: 1,
       translationScale: 1,
@@ -364,7 +364,7 @@ export function App() {
 
     const meta = getRouteSeoMeta(routeForMeta, language);
     const canonicalUrl = `${window.location.origin}${meta.canonicalPath}`;
-    const ogImageUrl = `${window.location.origin}/og-image.jpg?v=2`;
+    const ogImageUrl = `${window.location.origin}/og-image.jpg?v=3`;
 
     document.title = meta.title;
     upsertMeta('name', 'description', meta.description);

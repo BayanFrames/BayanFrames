@@ -568,7 +568,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         <p
                           dir="rtl"
                           style={{
-                            fontFamily: `"${preset.typography.arabicFont || 'KFGQPC Uthmanic Script HAFS'}", "KFGQPC Uthmanic Script HAFS", "Amiri Quran", serif`,
+                            fontFamily: '"Almarai", "Plus Jakarta Sans", sans-serif',
                           }}
                           className="absolute inset-x-5 bottom-4 z-10 text-base text-[#F8F5EE] line-clamp-2 leading-[2] py-1 text-center font-arabic-uthmanic"
                         >

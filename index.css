@@ -18,14 +18,14 @@ html.dark {
 }
 
 body {
-  font-family: 'Plus Jakarta Sans', 'Noto Naskh Arabic', system-ui, -apple-system, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Almarai', system-ui, -apple-system, sans-serif;
   margin: 0;
   overflow-x: hidden;
 }
 
 html[lang="ar"] body,
 html[dir="rtl"] body {
-  font-family: 'Noto Naskh Arabic', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: 'Almarai', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 }
 
 .font-mono-tabular {
@@ -35,23 +35,23 @@ html[dir="rtl"] body {
 }
 
 .font-arabic-uthmanic {
-  font-family: 'KFGQPC Uthmanic Script HAFS', 'Amiri Quran', serif;
+  font-family: 'Almarai', 'KFGQPC Uthmanic Script HAFS', sans-serif;
 }
 
 .font-arabic-amiri {
-  font-family: 'Amiri', serif;
+  font-family: 'Almarai', 'Amiri', sans-serif;
 }
 
 .font-arabic-scheherazade {
-  font-family: 'Scheherazade New', serif;
+  font-family: 'Almarai', 'Scheherazade New', sans-serif;
 }
 
 .font-arabic-naskh {
-  font-family: 'Noto Naskh Arabic', serif;
+  font-family: 'Almarai', 'Noto Naskh Arabic', sans-serif;
 }
 
 .font-arabic-cairo {
-  font-family: 'Cairo', sans-serif;
+  font-family: 'Almarai', 'Cairo', sans-serif;
 }
 
 ::-webkit-scrollbar {
