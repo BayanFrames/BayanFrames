@@ -114,7 +114,7 @@ function createInitialProject(): StudioProject {
       motion: 'static',
     },
     typography: {
-      arabicFont: 'Almarai',
+      arabicFont: 'Kufam',
       translationFont: 'Plus Jakarta Sans',
       arabicScale: 1,
       translationScale: 1,
