@@ -101,7 +101,7 @@ const LOCALIZED_HOME_STUDIO_OVERRIDES: Partial<
     home: {
       title: 'بيان فريمز — استوديو فيديوهات القرآن وتلاواته مجاناً',
       description:
-        'أنشئ فيديوهات تلاوات قرآنية مجانية بمقاسات ريلز ويوتيوب 9:16 و1:1 و16:9 بالرسم العثماني و105 ترجمات وتلاوات متزامنة بدون علامة مائية.',
+        'أنشئ فيديوهات تلاوات قرآنية مجانية بمقاسات ريلز ويوتيوب 9:16 و1:1 و16:9 بالرسم العثماني و105 ترجمات و167 قارئاً متزامناً بدون علامة مائية.',
     },
     studio: {
       title: 'استوديو تصميم الآيات وفيديوهات القرآن | بيان فريمز',
@@ -194,7 +194,7 @@ export function resolveRouteKey(pathname: string): RouteKey {
 export function getRouteSeoMeta(pathname: string, lang?: string): RouteSeoMeta {
   const key = resolveRouteKey(pathname);
   const base = EN_ROUTE_META[key];
-  const langCode = (lang || 'en').trim().toLowerCase();
+  const langCode = (lang || 'ar').trim().toLowerCase();
   const override = LOCALIZED_HOME_STUDIO_OVERRIDES[langCode];
   if (key === 'home' && override?.home) {
     return { ...base, ...override.home };
@@ -206,6 +206,6 @@ export function getRouteSeoMeta(pathname: string, lang?: string): RouteSeoMeta {
 }
 
 export function getHtmlDirForLang(lang?: string): 'rtl' | 'ltr' {
-  const clean = (lang || 'en').trim().toLowerCase();
+  const clean = (lang || 'ar').trim().toLowerCase();
   return SEO_RTL_LANG_CODES.has(clean) ? 'rtl' : 'ltr';
 }

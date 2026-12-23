@@ -3714,8 +3714,8 @@ async function startServer() {
         ? req.query.l
         : typeof req.query?.lang === "string"
         ? req.query.lang
-        : "en";
-    const safeLang = /^[a-z]{2}$/i.test(rawLang.trim()) ? rawLang.trim().toLowerCase() : "en";
+        : "ar";
+    const safeLang = /^[a-z]{2}$/i.test(rawLang.trim()) ? rawLang.trim().toLowerCase() : "ar";
     const htmlDir = getHtmlDirForLang(safeLang);
     const meta = getRouteSeoMeta(req.path, safeLang);
     const origin = resolvePublicOrigin(req);

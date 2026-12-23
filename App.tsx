@@ -299,12 +299,12 @@ export function App() {
   });
 
   const [language, setLanguage] = useState<AppLanguage>(() => {
-    let resolved: AppLanguage = 'en';
+    let resolved: AppLanguage = 'ar';
     try {
       const saved = localStorage.getItem('bayan_lang');
       if (isValidAppLanguage(saved)) resolved = saved;
     } catch {
-      resolved = 'en';
+      resolved = 'ar';
     }
     if (typeof document !== 'undefined') {
       document.documentElement.lang = resolved;
