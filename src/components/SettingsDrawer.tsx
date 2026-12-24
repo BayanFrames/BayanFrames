@@ -665,7 +665,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
               />
             </div>
             <div className="pt-1">
-              <PWAInstallButton variant="panel" />
+              <PWAInstallButton variant="panel" language={language} />
             </div>
           </div>
 

@@ -97,6 +97,8 @@ export const LoadedImage: React.FC<LoadedImageProps> = ({
         ref={imgRef}
         src={src}
         alt={alt}
+        loading={rest.loading ?? 'lazy'}
+        decoding={rest.decoding ?? 'async'}
         referrerPolicy={referrerPolicy}
         onLoad={(e) => {
           setStatus('loaded');
@@ -148,14 +150,7 @@ export const DesignSwatchPreview: React.FC<DesignSwatchPreviewProps> = ({
   canvasHeight = 112,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [isInitializing, setIsInitializing] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
-
-  useEffect(() => {
-    const delay = 180 + Math.min(staggerIndex, 10) * 28;
-    const id = window.setTimeout(() => setIsInitializing(false), delay);
-    return () => window.clearTimeout(id);
-  }, [staggerIndex]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -171,17 +166,19 @@ export const DesignSwatchPreview: React.FC<DesignSwatchPreviewProps> = ({
     if (reducedMotion || (!isSelected && !isHovered)) return;
 
     let rafId = 0;
+    let lastDraw = 0;
     const start = performance.now();
     const tick = (now: number) => {
-      const elapsed = 1.8 + (now - start) / 1000;
-      drawProceduralDesign(ctx, canvasWidth, canvasHeight, designId, elapsed, true);
+      if (now - lastDraw >= 33) {
+        lastDraw = now;
+        const elapsed = 1.8 + (now - start) / 1000;
+        drawProceduralDesign(ctx, canvasWidth, canvasHeight, designId, elapsed, true);
+      }
       rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
   }, [designId, isSelected, isHovered, canvasWidth, canvasHeight]);
-
-  const showLoader = isInitializing || isActivating;
 
   return (
     <div
@@ -195,16 +192,13 @@ export const DesignSwatchPreview: React.FC<DesignSwatchPreviewProps> = ({
         width={canvasWidth}
         height={canvasHeight}
         aria-hidden="true"
-        className={`w-full h-full block transition-opacity duration-200 ${
-          isInitializing ? 'opacity-40' : 'opacity-100'
-        }`}
+        className="w-full h-full block"
       />
-      {showLoader && (
+      {isActivating && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 flex items-center justify-center bg-transparent"
         >
-          <span className="bayan-shimmer-sweep absolute inset-0 bg-gradient-to-r from-transparent via-[#D4A853]/35 to-transparent" />
           <span className="relative z-10 inline-flex items-center justify-center rounded-full bg-white/80 dark:bg-[#0D0F14]/75 p-1 shadow-sm">
             <Loader2 className="w-3 h-3 animate-spin text-[#B8862D] dark:text-[#D4A853]" />
           </span>

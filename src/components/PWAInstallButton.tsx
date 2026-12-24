@@ -9,20 +9,73 @@ import {
   X,
 } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { AppLanguage, isRtlLanguage } from '../data/i18n';
+import { getPWACopy } from '../data/pwaI18n';
 
 export type PWAInstallButtonVariant = 'compact' | 'panel' | 'menu';
 
 interface PWAInstallButtonProps {
   variant?: PWAInstallButtonVariant;
   className?: string;
+  language?: AppLanguage;
+}
+
+const TOKEN_RE = /(\{share\}|\{plus\}|\{menu\}|\[[^\]]+\])/g;
+
+function renderStepText(template: string): React.ReactNode {
+  const parts = template.split(TOKEN_RE);
+  return parts.map((part, idx) => {
+    if (part === '{share}') {
+      return (
+        <Share
+          key={idx}
+          className="w-3.5 h-3.5 inline-block mx-0.5 text-[#B8862D] dark:text-[#D4A853]"
+          aria-hidden="true"
+        />
+      );
+    }
+    if (part === '{plus}') {
+      return (
+        <PlusSquare
+          key={idx}
+          className="w-3.5 h-3.5 inline-block mx-0.5 text-[#B8862D] dark:text-[#D4A853]"
+          aria-hidden="true"
+        />
+      );
+    }
+    if (part === '{menu}') {
+      return (
+        <MoreVertical
+          key={idx}
+          className="w-3.5 h-3.5 inline-block mx-0.5 text-[#B8862D] dark:text-[#D4A853]"
+          aria-hidden="true"
+        />
+      );
+    }
+    if (part.startsWith('[') && part.endsWith(']')) {
+      return (
+        <strong key={idx} className="font-semibold text-slate-900 dark:text-white">
+          {part.slice(1, -1)}
+        </strong>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
 }
 
 export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   variant = 'panel',
   className = '',
+  language,
 }) => {
   const { isInstallable, isInstalled, isIOS, isMacSafari, isAndroid, install } = usePWAInstall();
   const [guideOpen, setGuideOpen] = useState(false);
+
+  const resolvedLanguage =
+    language ||
+    ((typeof document !== 'undefined' ? document.documentElement.lang : 'ar') as AppLanguage);
+  const c = getPWACopy(resolvedLanguage);
+  const isRtl = isRtlLanguage(resolvedLanguage);
 
   useEffect(() => {
     if (!guideOpen) return;
@@ -57,6 +110,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="pwa-shortcut-title"
+        dir={isRtl ? 'rtl' : 'ltr'}
         onClick={() => setGuideOpen(false)}
         className="fixed inset-0 z-[140] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
       >
@@ -76,17 +130,17 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                   id="pwa-shortcut-title"
                   className="text-base font-semibold text-slate-900 dark:text-white leading-tight"
                 >
-                  Add BayanFrames Shortcut
+                  {c.modalTitle}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-                  Launch BayanFrames straight from your home screen or desktop.
+                  {c.modalSubtitle}
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setGuideOpen(false)}
-              aria-label="Close"
+              aria-label={c.closeAria}
               className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9963B]"
             >
               <X className="w-4 h-4" aria-hidden="true" />
@@ -95,122 +149,63 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
 
           {isIOS ? (
             <ol className="space-y-3 text-sm text-slate-700 dark:text-zinc-300">
-              <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-[#C9963B]/15 dark:bg-[#D4A853]/15 text-[#B8862D] dark:text-[#D4A853] text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">
-                  1
-                </span>
-                <span className="leading-relaxed">
-                  Tap the{' '}
-                  <Share className="w-3.5 h-3.5 inline-block mx-0.5 text-[#B8862D] dark:text-[#D4A853]" aria-hidden="true" />{' '}
-                  <strong className="font-semibold text-slate-900 dark:text-white">Share</strong>{' '}
-                  button in Safari&apos;s toolbar.
-                </span>
-              </li>
-              <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-[#C9963B]/15 dark:bg-[#D4A853]/15 text-[#B8862D] dark:text-[#D4A853] text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">
-                  2
-                </span>
-                <span className="leading-relaxed">
-                  Scroll down and tap{' '}
-                  <PlusSquare className="w-3.5 h-3.5 inline-block mx-0.5 text-[#B8862D] dark:text-[#D4A853]" aria-hidden="true" />{' '}
-                  <strong className="font-semibold text-slate-900 dark:text-white">
-                    Add to Home Screen
-                  </strong>
-                  .
-                </span>
-              </li>
-              <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-[#C9963B]/15 dark:bg-[#D4A853]/15 text-[#B8862D] dark:text-[#D4A853] text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">
-                  3
-                </span>
-                <span className="leading-relaxed">
-                  Tap <strong className="font-semibold text-slate-900 dark:text-white">Add</strong>{' '}
-                  to place the shortcut on your home screen.
-                </span>
-              </li>
+              {[c.iosStep1, c.iosStep2, c.iosStep3].map((step, index) => (
+                <li key={index} className="flex items-start gap-3">
+                  <span className="w-6 h-6 rounded-full bg-[#C9963B]/15 dark:bg-[#D4A853]/15 text-[#B8862D] dark:text-[#D4A853] text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">
+                    {index + 1}
+                  </span>
+                  <span className="leading-relaxed">{renderStepText(step)}</span>
+                </li>
+              ))}
             </ol>
           ) : isMacSafari ? (
             <ol className="space-y-3 text-sm text-slate-700 dark:text-zinc-300">
-              <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-[#C9963B]/15 dark:bg-[#D4A853]/15 text-[#B8862D] dark:text-[#D4A853] text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">
-                  1
-                </span>
-                <span className="leading-relaxed">
-                  In Safari&apos;s menu bar, click{' '}
-                  <strong className="font-semibold text-slate-900 dark:text-white">File</strong> or
-                  the{' '}
-                  <Share className="w-3.5 h-3.5 inline-block mx-0.5 text-[#B8862D] dark:text-[#D4A853]" aria-hidden="true" />{' '}
-                  <strong className="font-semibold text-slate-900 dark:text-white">Share</strong>{' '}
-                  button.
-                </span>
-              </li>
-              <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-[#C9963B]/15 dark:bg-[#D4A853]/15 text-[#B8862D] dark:text-[#D4A853] text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">
-                  2
-                </span>
-                <span className="leading-relaxed">
-                  Choose{' '}
-                  <strong className="font-semibold text-slate-900 dark:text-white">
-                    Add to Dock
-                  </strong>{' '}
-                  and confirm.
-                </span>
-              </li>
+              {[c.macStep1, c.macStep2].map((step, index) => (
+                <li key={index} className="flex items-start gap-3">
+                  <span className="w-6 h-6 rounded-full bg-[#C9963B]/15 dark:bg-[#D4A853]/15 text-[#B8862D] dark:text-[#D4A853] text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">
+                    {index + 1}
+                  </span>
+                  <span className="leading-relaxed">{renderStepText(step)}</span>
+                </li>
+              ))}
             </ol>
           ) : isAndroid ? (
             <ol className="space-y-3 text-sm text-slate-700 dark:text-zinc-300">
-              <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-[#C9963B]/15 dark:bg-[#D4A853]/15 text-[#B8862D] dark:text-[#D4A853] text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">
-                  1
-                </span>
-                <span className="leading-relaxed">
-                  Tap your browser&apos;s{' '}
-                  <MoreVertical className="w-3.5 h-3.5 inline-block mx-0.5 text-[#B8862D] dark:text-[#D4A853]" aria-hidden="true" />{' '}
-                  menu button in the top corner.
-                </span>
-              </li>
-              <li className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full bg-[#C9963B]/15 dark:bg-[#D4A853]/15 text-[#B8862D] dark:text-[#D4A853] text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">
-                  2
-                </span>
-                <span className="leading-relaxed">
-                  Select{' '}
-                  <strong className="font-semibold text-slate-900 dark:text-white">
-                    Install app
-                  </strong>{' '}
-                  or{' '}
-                  <strong className="font-semibold text-slate-900 dark:text-white">
-                    Add to Home screen
-                  </strong>
-                  .
-                </span>
-              </li>
+              {[c.androidStep1, c.androidStep2].map((step, index) => (
+                <li key={index} className="flex items-start gap-3">
+                  <span className="w-6 h-6 rounded-full bg-[#C9963B]/15 dark:bg-[#D4A853]/15 text-[#B8862D] dark:text-[#D4A853] text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">
+                    {index + 1}
+                  </span>
+                  <span className="leading-relaxed">{renderStepText(step)}</span>
+                </li>
+              ))}
             </ol>
           ) : (
             <div className="space-y-3 text-sm text-slate-700 dark:text-zinc-300">
-              <p className="leading-relaxed">
-                Open your browser&apos;s{' '}
-                <MoreVertical className="w-3.5 h-3.5 inline-block mx-0.5 text-[#B8862D] dark:text-[#D4A853]" aria-hidden="true" />{' '}
-                menu (or click the install icon in the address bar) and choose one of these:
-              </p>
+              <p className="leading-relaxed">{renderStepText(c.desktopIntro)}</p>
               <ul className="space-y-2 text-xs text-slate-600 dark:text-zinc-300">
                 <li className="flex items-start gap-2.5">
-                  <MonitorDown className="w-4 h-4 text-[#B8862D] dark:text-[#D4A853] shrink-0 mt-0.5" aria-hidden="true" />
+                  <MonitorDown
+                    className="w-4 h-4 text-[#B8862D] dark:text-[#D4A853] shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
                   <span>
                     <strong className="font-semibold text-slate-900 dark:text-white">
-                      Chrome / Edge:
+                      {c.desktopChromeTitle}
                     </strong>{' '}
-                    Click the install icon in the address bar, or open{' '}
-                    <em>Save and share → Create shortcut</em>.
+                    {c.desktopChromeBody}
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <Smartphone className="w-4 h-4 text-[#B8862D] dark:text-[#D4A853] shrink-0 mt-0.5" aria-hidden="true" />
+                  <Smartphone
+                    className="w-4 h-4 text-[#B8862D] dark:text-[#D4A853] shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
                   <span>
                     <strong className="font-semibold text-slate-900 dark:text-white">
-                      Safari (Mac / iOS):
+                      {c.desktopSafariTitle}
                     </strong>{' '}
-                    Choose <em>File → Add to Dock</em> on Mac, or <em>Share → Add to Home Screen</em> on iPhone/iPad.
+                    {c.desktopSafariBody}
                   </span>
                 </li>
               </ul>
@@ -223,7 +218,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               onClick={() => setGuideOpen(false)}
               className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#C9963B] dark:bg-[#D4A853] text-white dark:text-[#0D0F14] hover:bg-[#B5832E] dark:hover:bg-[#E0B96B] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9963B]"
             >
-              Got it
+              {c.gotIt}
             </button>
           </div>
         </div>
@@ -238,8 +233,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         <button
           type="button"
           onClick={handleClick}
-          aria-label={isInstallable ? 'Install App' : 'Create Shortcut'}
-          title={isInstallable ? 'Install BayanFrames' : 'Add shortcut to your device'}
+          aria-label={isInstallable ? c.compactInstallAria : c.compactShortcutAria}
+          title={isInstallable ? c.compactInstallTitle : c.compactShortcutTitle}
           className={`bayan-squash-press rounded-lg border border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-200 hover:border-[#B8862D] dark:hover:border-[#D4A853] hover:bg-slate-100 dark:hover:bg-white/5 items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9963B] ${className || 'flex w-8 h-8 sm:w-10 sm:h-10'}`}
         >
           <MonitorDown className="w-4 h-4" aria-hidden="true" />
@@ -258,7 +253,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           className={`bayan-squash-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-[#C9963B]/40 dark:border-[#D4A853]/40 bg-[#C9963B]/10 dark:bg-[#D4A853]/10 text-[#9A6B19] dark:text-[#E0B96B] hover:bg-[#C9963B]/20 dark:hover:bg-[#D4A853]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9963B] ${className}`}
         >
           <MonitorDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          <span>{isInstallable ? 'Install App' : 'Add Shortcut'}</span>
+          <span>{isInstallable ? c.menuInstall : c.menuShortcut}</span>
         </button>
         {renderGuideModal()}
       </>
@@ -279,19 +274,19 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           </div>
           <div className="min-w-0">
             <span className="block text-xs font-semibold text-slate-900 dark:text-white truncate">
-              {isInstallable ? 'Install BayanFrames App' : 'Add Browser Shortcut'}
+              {isInstallable ? c.panelInstallTitle : c.panelShortcutTitle}
             </span>
             <span className="block text-[11px] text-slate-500 dark:text-zinc-400 truncate">
               {isInstallable
-                ? 'One-tap access from your desktop or home screen'
+                ? c.panelInstallDesc
                 : isIOS
-                ? 'Tap Share, then Add to Home Screen'
-                : 'Pin to your desktop, dock, or home screen'}
+                  ? c.panelShortcutDescIOS
+                  : c.panelShortcutDescOther}
             </span>
           </div>
         </div>
         <span className="text-[11px] font-semibold text-[#B8862D] dark:text-[#D4A853] shrink-0">
-          {isInstallable ? 'Install' : 'How'}
+          {isInstallable ? c.panelInstallAction : c.panelShortcutAction}
         </span>
       </button>
       {renderGuideModal()}

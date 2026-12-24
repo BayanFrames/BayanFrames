@@ -60,6 +60,7 @@ interface CanvasStageProps {
   onUpdateSlideDuration: (idx: number, dur: number) => void;
   onChangeReciter: (reciterId: string) => void;
   onSyncReciterDurations: () => void;
+  animationPreviewNonce?: number;
   t: Translations;
 }
 
@@ -88,6 +89,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   onUpdateSlideDuration,
   onChangeReciter,
   onSyncReciterDurations,
+  animationPreviewNonce = 0,
   t,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -183,6 +185,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   slideRangesRef.current = slideRanges;
   const totalDurationRef = useRef(totalDuration);
   totalDurationRef.current = totalDuration;
+  const activeSlideIndexRef = useRef(activeSlideIndex);
+  activeSlideIndexRef.current = activeSlideIndex;
   const bgKindRef = useRef(project.background.kind);
   bgKindRef.current = project.background.kind;
   const bgVideoRef = useRef(bgVideo);
@@ -839,7 +843,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         const atBoundary = getActiveSlideAtTime(project.slides, timeSec);
         if (atBoundary.slide && atBoundary.slideElapsed < 0.01) {
           previewTimeSec =
-            timeSec + Math.min(0.45, atBoundary.slideDuration * 0.25);
+            timeSec + Math.min(0.65, atBoundary.slideDuration * 0.35);
         }
       }
 
@@ -886,6 +890,46 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       drawFrameAtTime(currentTimeRef.current, false);
     }
   }, [currentTime, isPlaying, drawFrameAtTime]);
+
+  // One-shot live entrance preview on the main canvas when user picks or replays a text animation
+  useEffect(() => {
+    if (!animationPreviewNonce || isPlaying) return;
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      drawFrameAtTime(currentTimeRef.current, false);
+      return;
+    }
+
+    const idx = Math.max(0, Math.min(slideRangesRef.current.length - 1, activeSlideIndexRef.current));
+    const range = slideRangesRef.current[idx];
+    const slideStart = range?.start ?? 0;
+    const slideDur = range?.dur ?? 4;
+    const previewDur = Math.min(1.05, Math.max(0.65, slideDur * 0.55));
+    const startMs = performance.now();
+    let rafId = 0;
+    let cancelled = false;
+
+    const tick = (nowMs: number) => {
+      if (cancelled) return;
+      const elapsedSec = (nowMs - startMs) / 1000;
+      if (elapsedSec >= previewDur) {
+        renderFrameAtTimeRef.current?.(currentTimeRef.current, false);
+        return;
+      }
+      renderFrameAtTimeRef.current?.(slideStart + elapsedSec, true);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    renderFrameAtTimeRef.current?.(slideStart, true);
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelled = true;
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [animationPreviewNonce, isPlaying, drawFrameAtTime]);
 
   return (
     <section className="w-full lg:flex-1 flex flex-col min-w-0 lg:min-h-0 bg-[#F4F5F7] dark:bg-[#0D0F14]">

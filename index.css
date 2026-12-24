@@ -691,10 +691,125 @@ input[type="range"] {
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
   }
+  .bayan-anim-preview {
+    animation: none !important;
+    clip-path: none !important;
+    transform: none !important;
+    text-shadow: none !important;
+    opacity: 1 !important;
+  }
   .bayan-squash-press:active:not(:disabled),
   .bayan-cta-anticipation:active:not(:disabled) {
     transform: none !important;
   }
 }
+
+/* Pre-loaded Text Animation Preview Tiles (lightweight CSS, zero extra canvases) */
+@keyframes bayanAnimFadeFloat {
+  0% { opacity: 0; transform: translate3d(0, 7px, 0); }
+  28%, 74% { opacity: 1; transform: translate3d(0, 0, 0); }
+  100% { opacity: 0; transform: translate3d(0, -5px, 0); }
+}
+
+@keyframes bayanAnimCrossfade {
+  0% { opacity: 0; }
+  28%, 74% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes bayanAnimSlideUp {
+  0% { opacity: 0; transform: translate3d(0, 12px, 0); }
+  28%, 74% { opacity: 1; transform: translate3d(0, 0, 0); }
+  100% { opacity: 0; transform: translate3d(0, -7px, 0); }
+}
+
+@keyframes bayanAnimSlideDown {
+  0% { opacity: 0; transform: translate3d(0, -11px, 0); }
+  28%, 74% { opacity: 1; transform: translate3d(0, 0, 0); }
+  100% { opacity: 0; transform: translate3d(0, 6px, 0); }
+}
+
+@keyframes bayanAnimScaleBloom {
+  0% { opacity: 0; transform: scale(0.86); }
+  28%, 74% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.06); }
+}
+
+@keyframes bayanAnimCurtainUp {
+  0% { opacity: 0.4; clip-path: inset(100% 0 0 0); transform: translate3d(0, 4px, 0); }
+  30%, 74% { opacity: 1; clip-path: inset(-30% -15% -30% -15%); transform: translate3d(0, 0, 0); }
+  100% { opacity: 0; clip-path: inset(0 0 100% 0); transform: translate3d(0, 0, 0); }
+}
+
+@keyframes bayanAnimTypeGlow {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 3px, 0);
+    text-shadow: 0 0 0 var(--bayan-preview-glow, rgba(212, 168, 83, 0));
+  }
+  20% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    text-shadow: 0 0 14px var(--bayan-preview-glow, rgba(212, 168, 83, 0.85));
+  }
+  42%, 74% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    text-shadow: 0 0 0 var(--bayan-preview-glow, rgba(212, 168, 83, 0));
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+    text-shadow: 0 0 6px var(--bayan-preview-glow, rgba(212, 168, 83, 0.35));
+  }
+}
+
+.bayan-anim-preview {
+  display: inline-block;
+  line-height: 1.5;
+}
+
+.bayan-anim-card.is-active .bayan-anim-preview-fade-float,
+.bayan-anim-card:hover .bayan-anim-preview-fade-float,
+.bayan-anim-card:focus-visible .bayan-anim-preview-fade-float {
+  animation: bayanAnimFadeFloat 2.3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.bayan-anim-card.is-active .bayan-anim-preview-crossfade,
+.bayan-anim-card:hover .bayan-anim-preview-crossfade,
+.bayan-anim-card:focus-visible .bayan-anim-preview-crossfade {
+  animation: bayanAnimCrossfade 2.3s ease-in-out infinite;
+}
+
+.bayan-anim-card.is-active .bayan-anim-preview-slide-up,
+.bayan-anim-card:hover .bayan-anim-preview-slide-up,
+.bayan-anim-card:focus-visible .bayan-anim-preview-slide-up {
+  animation: bayanAnimSlideUp 2.3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.bayan-anim-card.is-active .bayan-anim-preview-slide-down,
+.bayan-anim-card:hover .bayan-anim-preview-slide-down,
+.bayan-anim-card:focus-visible .bayan-anim-preview-slide-down {
+  animation: bayanAnimSlideDown 2.3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.bayan-anim-card.is-active .bayan-anim-preview-scale-bloom,
+.bayan-anim-card:hover .bayan-anim-preview-scale-bloom,
+.bayan-anim-card:focus-visible .bayan-anim-preview-scale-bloom {
+  animation: bayanAnimScaleBloom 2.3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.bayan-anim-card.is-active .bayan-anim-preview-curtain-up,
+.bayan-anim-card:hover .bayan-anim-preview-curtain-up,
+.bayan-anim-card:focus-visible .bayan-anim-preview-curtain-up {
+  animation: bayanAnimCurtainUp 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.bayan-anim-card.is-active .bayan-anim-preview-type-glow,
+.bayan-anim-card:hover .bayan-anim-preview-type-glow,
+.bayan-anim-card:focus-visible .bayan-anim-preview-type-glow {
+  animation: bayanAnimTypeGlow 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
 
 

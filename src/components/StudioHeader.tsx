@@ -1,7 +1,7 @@
 import React from 'react';
 import { Download } from 'lucide-react';
 import { AppSection } from '../../types';
-import { Translations } from '../data/i18n';
+import { AppLanguage, Translations } from '../data/i18n';
 import { AuthUser } from '../services/authClient';
 import { AnimatedBrandLockup } from './BrandLogo';
 import { UserNavControls } from './UserNavControls';
@@ -22,6 +22,7 @@ interface StudioHeaderProps {
   isSettingsOpen?: boolean;
   resultCount?: number;
   enteredViaCurtain?: boolean;
+  language?: AppLanguage;
   t: Translations;
 }
 
@@ -39,6 +40,7 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
   isSettingsOpen = false,
   resultCount = 0,
   enteredViaCurtain = false,
+  language,
   t,
 }) => {
   const navItems: { id: AppSection; label: string }[] = [
@@ -123,7 +125,7 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
           </span>
         </button>
 
-        <PWAInstallButton variant="compact" className="hidden sm:flex w-10 h-10" />
+        <PWAInstallButton variant="compact" language={language} className="hidden sm:flex w-10 h-10" />
 
         <button
           type="button"

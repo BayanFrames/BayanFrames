@@ -118,9 +118,9 @@ service cloud.firestore {
         && orn.keys().hasAll(['layout', 'animation', 'showFrame', 'showProgressBar', 'watermark'])
         && orn.keys().hasOnly(['layout', 'animation', 'showFrame', 'showProgressBar', 'watermark', 'showBayanBadge', 'bayanBadgeCorner', 'bayanBadgeMode', 'bayanBadgeVariant', 'bayanBadgeScale', 'bayanBadgeOpacity'])
         && orn.layout is string && orn.layout.size() >= 1 && orn.layout.size() <= 32
-        && orn.layout in ['editorial', 'lower-third', 'glass-card', 'poster']
+        && orn.layout in ['editorial', 'lower-third', 'glass-card', 'poster', 'mihrab-arch', 'top-focus', 'split-band', 'side-quote']
         && orn.animation is string && orn.animation.size() >= 1 && orn.animation.size() <= 32
-        && orn.animation in ['fade-float', 'crossfade', 'slide-up', 'static']
+        && orn.animation in ['fade-float', 'crossfade', 'slide-up', 'slide-down', 'scale-bloom', 'curtain-up', 'type-glow', 'static']
         && orn.showFrame is bool
         && orn.showProgressBar is bool
         && orn.watermark is string && orn.watermark.size() <= 120

@@ -54,11 +54,19 @@ const VALID_LAYOUTS: ReadonlyArray<LayoutTemplateId> = [
   'lower-third',
   'glass-card',
   'poster',
+  'mihrab-arch',
+  'top-focus',
+  'split-band',
+  'side-quote',
 ];
 const VALID_ANIMATIONS: ReadonlyArray<TextAnimationId> = [
   'fade-float',
   'crossfade',
   'slide-up',
+  'slide-down',
+  'scale-bloom',
+  'curtain-up',
+  'type-glow',
   'static',
 ];
 const VALID_CODECS: ReadonlyArray<ExportCodecPreference> = ['auto', 'mp4', 'webm'];

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Film, Loader2 } from 'lucide-react';
 import {
   INCLUDED_PHOTOS,
@@ -11,6 +11,7 @@ import { StudioPreset } from '../../types';
 import { AppLanguage, Translations, isRtlLanguage } from '../data/i18n';
 import { TiltSurface } from './MotionPrimitives';
 import { DesignSwatchPreview, LoadedImage, LoadingMediaOverlay } from './MediaThumbLoader';
+import { preloadPosterBatch, warmVideoPosterAndClip } from '../services/mediaPreloader';
 
 interface TemplatesViewProps {
   onApplyPreset: (preset: StudioPreset) => Promise<void> | void;
@@ -23,6 +24,10 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({ onApplyPreset, lan
   const [hoveredPresetId, setHoveredPresetId] = useState<string | null>(null);
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const DirectionArrow = isRtlLanguage(language) ? ArrowLeft : ArrowRight;
+
+  useEffect(() => {
+    preloadPosterBatch(INCLUDED_VIDEOS.map((v) => v.poster), 8);
+  }, []);
 
   const handleUsePreset = async (preset: StudioPreset) => {
     if (applyingId) return;
@@ -79,14 +84,20 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({ onApplyPreset, lan
                 {/* Visual Preview Thumbnail */}
                 <div
                   onMouseEnter={() => {
-                    if (video) setHoveredPresetId(preset.id);
+                    if (video) {
+                      warmVideoPosterAndClip(video.poster, video.src);
+                      setHoveredPresetId(preset.id);
+                    }
                   }}
                   onMouseLeave={() => {
                     setHoveredPresetId((prev) => (prev === preset.id ? null : prev));
                     setLoadingMap((prev) => (prev[preset.id] ? { ...prev, [preset.id]: false } : prev));
                   }}
                   onFocus={() => {
-                    if (video) setHoveredPresetId(preset.id);
+                    if (video) {
+                      warmVideoPosterAndClip(video.poster, video.src);
+                      setHoveredPresetId(preset.id);
+                    }
                   }}
                   onBlur={() => {
                     setHoveredPresetId((prev) => (prev === preset.id ? null : prev));
@@ -179,7 +190,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({ onApplyPreset, lan
 
                   {/* Format badge */}
                   <div className="absolute top-3 left-3 right-3 z-10 flex items-center justify-between gap-2 pointer-events-none">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-black/55 backdrop-blur-sm text-[10px] font-mono-tabular text-white border border-white/15">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-black/72 text-[10px] font-mono-tabular text-white border border-white/15">
                       {video && <Film className="w-3 h-3 text-[#D4A853]" />}
                       <span>{fmt.aspectRatioLabel}</span>
                     </span>

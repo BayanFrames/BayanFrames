@@ -41,7 +41,19 @@ export type ProceduralDesignId =
   | 'velvet-crimson-gold'
   | 'misty-mountains-ink'
   | 'golden-astrolabe'
-  | 'pearl-marble-veins';
+  | 'pearl-marble-veins'
+  | 'desert-starlight'
+  | 'emerald-astrolabe'
+  | 'golden-mashrabiya'
+  | 'indigo-rain-ripples'
+  | 'silk-twilight-dune'
+  | 'dawn-minaret-rays'
+  | 'cypress-night-breeze'
+  | 'turquoise-oasis-caustics'
+  | 'calligraphic-gold-mist'
+  | 'obsidian-horizon-pulse'
+  | 'snowfall-pine-dusk'
+  | 'amber-mosque-arches';
 
 export type BackgroundKind = 'photo' | 'video' | 'design' | 'custom-image' | 'custom-video';
 
@@ -85,8 +97,24 @@ export interface BackgroundSettings {
   motion: MotionMode;
 }
 
-export type LayoutTemplateId = 'editorial' | 'lower-third' | 'glass-card' | 'poster';
-export type TextAnimationId = 'fade-float' | 'crossfade' | 'slide-up' | 'static';
+export type LayoutTemplateId =
+  | 'editorial'
+  | 'lower-third'
+  | 'glass-card'
+  | 'poster'
+  | 'mihrab-arch'
+  | 'top-focus'
+  | 'split-band'
+  | 'side-quote';
+export type TextAnimationId =
+  | 'fade-float'
+  | 'crossfade'
+  | 'slide-up'
+  | 'slide-down'
+  | 'scale-bloom'
+  | 'curtain-up'
+  | 'type-glow'
+  | 'static';
 export type ArabicFontId =
   | 'KFGQPC Uthmanic Script HAFS'
   | 'Amiri Quran'
@@ -298,7 +326,7 @@ export interface StudioPreset {
   background: Partial<BackgroundSettings>;
   typography: Partial<TypographySettings>;
   ornaments: Partial<OrnamentSettings>;
-  audio?: Partial<Pick<AudioConfig, 'ambientSound' | 'ambientVolume'>>;
+  audio?: Partial<Pick<AudioConfig, 'ambientSound' | 'ambientVolume' | 'reciterId'>>;
   slides: QuranSlide[];
 }
 

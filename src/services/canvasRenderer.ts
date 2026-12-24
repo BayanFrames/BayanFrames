@@ -136,6 +136,7 @@ const LIGHT_DESIGN_IDS = new Set<StudioProject['background']['designId']>([
   'silk-calligraphy-ivory',
   'parchment-emerald',
   'pearl-marble-veins',
+  'dawn-minaret-rays',
 ]);
 
 function wrapLines(
@@ -183,6 +184,7 @@ export function drawProceduralDesign(
   isThumbnail = false
 ) {
   const minDim = Math.min(width, height);
+  const maxDim = Math.max(width, height);
   const cx = width / 2;
   const cy = height / 2;
   const thumbStrokeBoost = isThumbnail ? 4.2 : 1;
@@ -772,6 +774,396 @@ export function drawProceduralDesign(
       ctx.stroke();
     }
     ctx.restore();
+  } else if (designId === 'desert-starlight') {
+    const sky = ctx.createLinearGradient(0, 0, 0, height);
+    sky.addColorStop(0, '#070B1E');
+    sky.addColorStop(0.55, '#131832');
+    sky.addColorStop(1, '#26181A');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.save();
+    for (let i = 0; i < 42; i++) {
+      const sx = ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1;
+      const sy = (((Math.cos(i * 78.233) * 19341.23) % 1 + 1) % 1) * 0.68;
+      const tw = 0.35 + 0.65 * Math.sin(timeSec * (1.1 + (i % 5) * 0.35) + i * 2.1);
+      ctx.fillStyle = `rgba(255, 240, 200, ${Math.min(0.9, tw * (isThumbnail ? 0.95 : 0.65)).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(sx * width, sy * height, Math.max(0.8, minDim * (0.0014 + (i % 3) * 0.0007)), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const duneColors = ['#1E1414', '#160E10', '#0D090A'];
+    for (let d = 0; d < 3; d++) {
+      ctx.beginPath();
+      const baseY = height * (0.68 + d * 0.09);
+      ctx.moveTo(0, height);
+      for (let x = 0; x <= width; x += Math.max(12, Math.round(width / 20))) {
+        const y =
+          baseY +
+          Math.sin((x / width) * Math.PI * (1.4 + d * 0.4) + timeSec * (0.09 + d * 0.03) + d * 2) *
+            height *
+            (0.055 - d * 0.01);
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(width, height);
+      ctx.closePath();
+      ctx.fillStyle = duneColors[d];
+      ctx.fill();
+      ctx.strokeStyle = `rgba(228, 183, 107, ${(0.22 - d * 0.06).toFixed(2)})`;
+      ctx.lineWidth = Math.max(1, minDim * 0.0016);
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (designId === 'emerald-astrolabe') {
+    const bg = ctx.createRadialGradient(width * 0.5, height * 0.48, 0, width * 0.5, height * 0.5, maxDim * 0.7);
+    bg.addColorStop(0, '#0E3529');
+    bg.addColorStop(0.55, '#072018');
+    bg.addColorStop(1, '#030E0B');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.save();
+    ctx.translate(width * 0.5, height * 0.5);
+    const radii = [0.16, 0.27, 0.37, 0.46];
+    radii.forEach((rf, idx) => {
+      const r = minDim * rf;
+      ctx.save();
+      ctx.rotate(timeSec * (idx % 2 === 0 ? 0.09 : -0.065) * (1 + idx * 0.1));
+      ctx.strokeStyle = `rgba(212, 168, 83, ${Math.min(0.65, (0.28 - idx * 0.04) * thumbAlphaBoost).toFixed(2)})`;
+      ctx.lineWidth = Math.max(1, minDim * 0.002 * thumbStrokeBoost);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const ticks = idx === 0 ? 8 : 12 + idx * 4;
+      for (let t = 0; t < ticks; t++) {
+        const a = (t / ticks) * Math.PI * 2;
+        const inner = r * 0.92;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
+        ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+    ctx.restore();
+  } else if (designId === 'golden-mashrabiya') {
+    const bg = ctx.createLinearGradient(0, 0, width, height);
+    bg.addColorStop(0, '#140E08');
+    bg.addColorStop(0.5, '#22170D');
+    bg.addColorStop(1, '#0F0A06');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+
+    const glowX = width * (0.5 + 0.22 * Math.sin(timeSec * 0.24));
+    const glowY = height * (0.45 + 0.18 * Math.cos(timeSec * 0.18));
+    const glow = ctx.createRadialGradient(glowX, glowY, 0, glowX, glowY, maxDim * 0.55);
+    glow.addColorStop(0, isThumbnail ? 'rgba(226, 180, 90, 0.45)' : 'rgba(226, 180, 90, 0.20)');
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.save();
+    const cell = Math.max(28, minDim * 0.12);
+    const offsetX = (timeSec * 8) % cell;
+    const offsetY = (timeSec * 4) % cell;
+    ctx.strokeStyle = `rgba(212, 168, 83, ${Math.min(0.55, 0.16 * thumbAlphaBoost).toFixed(2)})`;
+    ctx.lineWidth = Math.max(0.8, minDim * 0.0016 * thumbStrokeBoost);
+    for (let x = -cell; x < width + cell; x += cell) {
+      for (let y = -cell; y < height + cell; y += cell) {
+        const cx = x + offsetX;
+        const cy = y + offsetY;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - cell * 0.5);
+        ctx.lineTo(cx + cell * 0.5, cy);
+        ctx.lineTo(cx, cy + cell * 0.5);
+        ctx.lineTo(cx - cell * 0.5, cy);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, cy, cell * 0.18, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  } else if (designId === 'indigo-rain-ripples') {
+    const bg = ctx.createLinearGradient(0, 0, 0, height);
+    bg.addColorStop(0, '#050816');
+    bg.addColorStop(0.5, '#0A132B');
+    bg.addColorStop(1, '#060C1C');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.save();
+    const centers = [
+      [0.24, 0.34, 0.0],
+      [0.72, 0.28, 0.4],
+      [0.48, 0.62, 0.75],
+      [0.18, 0.76, 1.15],
+      [0.82, 0.70, 1.5],
+      [0.54, 0.22, 1.9],
+    ];
+    centers.forEach(([cx, cy, phase]) => {
+      for (let ring = 0; ring < 3; ring++) {
+        const p = ((timeSec * 0.28 + phase + ring * 0.33) % 1);
+        const rx = minDim * (0.04 + p * 0.24);
+        const ry = rx * 0.62;
+        const alpha = (1 - p) * (isThumbnail ? 0.55 : 0.28);
+        ctx.strokeStyle = `rgba(147, 197, 253, ${alpha.toFixed(2)})`;
+        ctx.lineWidth = Math.max(0.9, minDim * 0.0018 * thumbStrokeBoost);
+        ctx.beginPath();
+        ctx.ellipse(cx * width, cy * height, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    });
+    ctx.restore();
+  } else if (designId === 'silk-twilight-dune') {
+    const bg = ctx.createLinearGradient(0, 0, width, height);
+    bg.addColorStop(0, '#1B1124');
+    bg.addColorStop(0.5, '#381C2E');
+    bg.addColorStop(1, '#140C18');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.save();
+    for (let i = 0; i < 6; i++) {
+      const base = height * (0.22 + i * 0.14);
+      ctx.beginPath();
+      ctx.moveTo(0, height);
+      for (let x = 0; x <= width; x += Math.max(10, Math.round(width / 24))) {
+        const wave =
+          Math.sin((x / width) * Math.PI * 2.1 + timeSec * (0.16 + i * 0.025) + i * 0.9) *
+          height *
+          0.065;
+        ctx.lineTo(x, base + wave);
+      }
+      ctx.lineTo(width, height);
+      ctx.closePath();
+      const shade = 18 + i * 5;
+      ctx.fillStyle = `rgba(${shade + 24}, ${shade - 4}, ${shade + 18}, 0.55)`;
+      ctx.fill();
+      ctx.strokeStyle = `rgba(244, 198, 132, ${(0.22 - i * 0.025).toFixed(2)})`;
+      ctx.lineWidth = Math.max(1, minDim * 0.0015);
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (designId === 'dawn-minaret-rays') {
+    const bg = ctx.createLinearGradient(0, 0, width, height);
+    bg.addColorStop(0, '#FDF9F1');
+    bg.addColorStop(0.55, '#F3E9D6');
+    bg.addColorStop(1, '#E6D5B8');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.save();
+    for (let r = 0; r < 5; r++) {
+      const angleOffset = (r - 2) * 0.14 + Math.sin(timeSec * 0.22 + r) * 0.05;
+      const startX = width * 0.5 + angleOffset * width * 0.6;
+      const grad = ctx.createLinearGradient(startX, 0, startX + width * 0.2, height);
+      grad.addColorStop(0, isThumbnail ? 'rgba(184, 134, 45, 0.26)' : 'rgba(184, 134, 45, 0.12)');
+      grad.addColorStop(1, 'rgba(184, 134, 45, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(startX - width * 0.05, 0);
+      ctx.lineTo(startX + width * 0.07, 0);
+      ctx.lineTo(startX + width * 0.28, height);
+      ctx.lineTo(startX + width * 0.04, height);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  } else if (designId === 'cypress-night-breeze') {
+    const bg = ctx.createLinearGradient(0, 0, 0, height);
+    bg.addColorStop(0, '#07101C');
+    bg.addColorStop(0.6, '#102130');
+    bg.addColorStop(1, '#081214');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.save();
+    const moonX = width * 0.72;
+    const moonY = height * 0.22;
+    const mGlow = ctx.createRadialGradient(moonX, moonY, 0, moonX, moonY, minDim * 0.34);
+    mGlow.addColorStop(0, 'rgba(248, 240, 210, 0.35)');
+    mGlow.addColorStop(1, 'rgba(248, 240, 210, 0)');
+    ctx.fillStyle = mGlow;
+    ctx.fillRect(0, 0, width, height);
+
+    for (let i = 0; i < 24; i++) {
+      const sx = ((Math.sin(i * 41.7) * 9999) % 1 + 1) % 1;
+      const sy = (((Math.cos(i * 19.3) * 9999) % 1 + 1) % 1) * 0.55;
+      const tw = 0.4 + 0.6 * Math.sin(timeSec * 1.4 + i);
+      ctx.fillStyle = `rgba(255, 250, 230, ${(tw * 0.65).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(sx * width, sy * height, Math.max(0.8, minDim * 0.0018), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const trees = [0.08, 0.16, 0.27, 0.76, 0.86, 0.94];
+    trees.forEach((tx, idx) => {
+      const h = height * (0.28 + (idx % 3) * 0.08);
+      const sway = Math.sin(timeSec * (0.7 + idx * 0.12) + idx) * width * 0.012;
+      ctx.fillStyle = '#050A0E';
+      ctx.beginPath();
+      ctx.moveTo(tx * width - minDim * 0.024, height);
+      ctx.quadraticCurveTo(tx * width - minDim * 0.032, height - h * 0.5, tx * width + sway, height - h);
+      ctx.quadraticCurveTo(tx * width + minDim * 0.032, height - h * 0.5, tx * width + minDim * 0.024, height);
+      ctx.closePath();
+      ctx.fill();
+    });
+    ctx.restore();
+  } else if (designId === 'turquoise-oasis-caustics') {
+    const bg = ctx.createLinearGradient(0, 0, width, height);
+    bg.addColorStop(0, '#04232B');
+    bg.addColorStop(0.5, '#09434C');
+    bg.addColorStop(1, '#042029');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.save();
+    for (let i = 0; i < 8; i++) {
+      const cx = width * (0.1 + 0.8 * (((i * 0.37) + 0.05 * Math.sin(timeSec * 0.35 + i)) % 1));
+      const cy = height * (0.15 + 0.7 * (((i * 0.29) + 0.06 * Math.cos(timeSec * 0.28 + i * 1.4)) % 1));
+      const r = minDim * (0.18 + 0.06 * Math.sin(timeSec * 0.5 + i));
+      const g = ctx.createRadialGradient(cx, cy, r * 0.65, cx, cy, r);
+      g.addColorStop(0, 'rgba(103, 232, 249, 0)');
+      g.addColorStop(0.85, isThumbnail ? 'rgba(167, 243, 208, 0.32)' : 'rgba(167, 243, 208, 0.14)');
+      g.addColorStop(1, 'rgba(103, 232, 249, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  } else if (designId === 'calligraphic-gold-mist') {
+    const bg = ctx.createLinearGradient(0, 0, width, height);
+    bg.addColorStop(0, '#0E0D0C');
+    bg.addColorStop(0.5, '#191613');
+    bg.addColorStop(1, '#0A0908');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.save();
+    for (let s = 0; s < 4; s++) {
+      ctx.beginPath();
+      const yBase = height * (0.25 + s * 0.18);
+      for (let x = 0; x <= width; x += Math.max(10, Math.round(width / 26))) {
+        const y =
+          yBase +
+          Math.sin((x / width) * Math.PI * 2 + timeSec * (0.24 + s * 0.05) + s * 1.7) *
+            height *
+            0.09;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      const g = ctx.createLinearGradient(0, yBase - 40, width, yBase + 40);
+      g.addColorStop(0, 'rgba(212, 168, 83, 0)');
+      g.addColorStop(0.5, isThumbnail ? 'rgba(212, 168, 83, 0.48)' : 'rgba(212, 168, 83, 0.22)');
+      g.addColorStop(1, 'rgba(212, 168, 83, 0)');
+      ctx.strokeStyle = g;
+      ctx.lineWidth = Math.max(2, minDim * (0.025 + s * 0.008));
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (designId === 'obsidian-horizon-pulse') {
+    const bg = ctx.createLinearGradient(0, 0, 0, height);
+    bg.addColorStop(0, '#07080B');
+    bg.addColorStop(0.52, '#0E1017');
+    bg.addColorStop(1, '#050608');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+
+    const pulse = 0.5 + 0.5 * Math.sin(timeSec * 0.65);
+    const horizonY = height * 0.58;
+    const flare = ctx.createRadialGradient(
+      width * 0.5,
+      horizonY,
+      0,
+      width * 0.5,
+      horizonY,
+      maxDim * (0.34 + pulse * 0.14)
+    );
+    flare.addColorStop(0, `rgba(212, 168, 83, ${(isThumbnail ? 0.5 : 0.22 + pulse * 0.12).toFixed(2)})`);
+    flare.addColorStop(1, 'rgba(212, 168, 83, 0)');
+    ctx.fillStyle = flare;
+    ctx.fillRect(0, 0, width, height);
+
+    const lineGrad = ctx.createLinearGradient(width * 0.08, horizonY, width * 0.92, horizonY);
+    lineGrad.addColorStop(0, 'rgba(228, 183, 107, 0)');
+    lineGrad.addColorStop(0.5, `rgba(228, 183, 107, ${(0.55 + pulse * 0.3).toFixed(2)})`);
+    lineGrad.addColorStop(1, 'rgba(228, 183, 107, 0)');
+    ctx.strokeStyle = lineGrad;
+    ctx.lineWidth = Math.max(1.2, minDim * 0.0024 * thumbStrokeBoost);
+    ctx.beginPath();
+    ctx.moveTo(width * 0.08, horizonY);
+    ctx.lineTo(width * 0.92, horizonY);
+    ctx.stroke();
+  } else if (designId === 'snowfall-pine-dusk') {
+    const bg = ctx.createLinearGradient(0, 0, 0, height);
+    bg.addColorStop(0, '#0C1628');
+    bg.addColorStop(0.6, '#1B2D47');
+    bg.addColorStop(1, '#101B2B');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.save();
+    for (let f = 0; f < 36; f++) {
+      const seedX = ((Math.sin(f * 37.1) * 43758) % 1 + 1) % 1;
+      const speed = 0.045 + (f % 4) * 0.02;
+      const fy = (((f * 0.13) + timeSec * speed) % 1.08) - 0.04;
+      const fx = seedX + Math.sin(timeSec * 0.8 + f) * 0.02;
+      const r = Math.max(1, minDim * (0.0022 + (f % 3) * 0.0014));
+      const a = 0.3 + (f % 4) * 0.15;
+      ctx.fillStyle = `rgba(241, 245, 249, ${Math.min(0.85, a).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(fx * width, fy * height, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  } else if (designId === 'amber-mosque-arches') {
+    const bg = ctx.createLinearGradient(0, 0, 0, height);
+    bg.addColorStop(0, '#1C120B');
+    bg.addColorStop(0.5, '#120C08');
+    bg.addColorStop(1, '#090604');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+
+    const glow = ctx.createRadialGradient(
+      width * 0.5,
+      height * (0.38 + 0.04 * Math.sin(timeSec * 0.5)),
+      0,
+      width * 0.5,
+      height * 0.45,
+      maxDim * 0.55
+    );
+    glow.addColorStop(0, isThumbnail ? 'rgba(228, 183, 107, 0.48)' : 'rgba(228, 183, 107, 0.24)');
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.save();
+    const layers = 4;
+    for (let l = 0; l < layers; l++) {
+      const p = ((l / layers) + timeSec * 0.04) % 1;
+      const scale = 0.35 + p * 0.62;
+      const aw = width * scale;
+      const ah = height * (0.55 + p * 0.38);
+      const ax = (width - aw) * 0.5;
+      const ay = height - ah;
+      const alpha = (1 - Math.abs(p - 0.55) * 1.6) * (isThumbnail ? 0.62 : 0.34);
+      if (alpha <= 0.02) continue;
+      ctx.strokeStyle = `rgba(226, 180, 90, ${Math.max(0, alpha).toFixed(2)})`;
+      ctx.lineWidth = Math.max(1, minDim * 0.0022 * thumbStrokeBoost);
+      ctx.beginPath();
+      ctx.moveTo(ax, height);
+      ctx.lineTo(ax, ay + ah * 0.35);
+      ctx.quadraticCurveTo(ax, ay + ah * 0.08, width * 0.5, ay);
+      ctx.quadraticCurveTo(ax + aw, ay + ah * 0.08, ax + aw, ay + ah * 0.35);
+      ctx.lineTo(ax + aw, height);
+      ctx.stroke();
+    }
+    ctx.restore();
   } else {
     // obsidian-sheen
     const baseGrad = ctx.createLinearGradient(0, 0, width, height);
@@ -1088,7 +1480,7 @@ export function renderStudioFrame(opts: RenderFrameOptions) {
     ctx.fillRect(0, 0, width, height);
   }
 
-  // 4. Lower-third atmospheric gradient when layout === 'lower-third'
+  // 4. Atmospheric gradients for edge-anchored composition layouts
   if (project.ornaments.layout === 'lower-third') {
     const lGrad = ctx.createLinearGradient(0, height * 0.38, 0, height);
     lGrad.addColorStop(0, 'rgba(8, 10, 14, 0)');
@@ -1096,6 +1488,20 @@ export function renderStudioFrame(opts: RenderFrameOptions) {
     lGrad.addColorStop(1, 'rgba(8, 10, 14, 0.88)');
     ctx.fillStyle = lGrad;
     ctx.fillRect(0, height * 0.38, width, height * 0.62);
+  } else if (project.ornaments.layout === 'top-focus') {
+    const tGrad = ctx.createLinearGradient(0, 0, 0, height * 0.62);
+    tGrad.addColorStop(0, 'rgba(8, 10, 14, 0.86)');
+    tGrad.addColorStop(0.5, 'rgba(8, 10, 14, 0.52)');
+    tGrad.addColorStop(1, 'rgba(8, 10, 14, 0)');
+    ctx.fillStyle = tGrad;
+    ctx.fillRect(0, 0, width, height * 0.62);
+  } else if (project.ornaments.layout === 'side-quote') {
+    const sGrad = ctx.createLinearGradient(width, 0, width * 0.08, 0);
+    sGrad.addColorStop(0, 'rgba(8, 10, 14, 0.72)');
+    sGrad.addColorStop(0.48, 'rgba(8, 10, 14, 0.42)');
+    sGrad.addColorStop(1, 'rgba(8, 10, 14, 0)');
+    ctx.fillStyle = sGrad;
+    ctx.fillRect(0, 0, width, height);
   }
 
   // 5. Optional corner brackets
@@ -1109,34 +1515,92 @@ export function renderStudioFrame(opts: RenderFrameOptions) {
     timeSec
   );
   if (slide) {
-    const fadeInWindow = Math.min(0.18, slideDuration * 0.11);
-    const fadeOutWindow = Math.min(0.19, slideDuration * 0.11);
+    const fadeInWindow = Math.min(0.55, slideDuration * 0.22);
+    const fadeOutWindow = Math.min(0.45, slideDuration * 0.18);
 
     let alpha = 1;
     let yOffset = 0;
+    let scaleFactor = 1;
+    let clipProgress: number | null = null;
+    let glowStrength = 0;
 
-    if (project.ornaments.animation !== 'static') {
+    const animMode = project.ornaments.animation;
+    if (animMode !== 'static') {
       if (slideElapsed < fadeInWindow) {
-        const p = easeOutCubic(slideElapsed / fadeInWindow);
-        alpha = p;
-        if (project.ornaments.animation === 'fade-float') {
-          yOffset = (1 - p) * minDim * 0.022;
-        } else if (project.ornaments.animation === 'slide-up') {
-          yOffset = (1 - p) * minDim * 0.05;
+        const p = easeOutCubic(Math.max(0, Math.min(1, slideElapsed / fadeInWindow)));
+        switch (animMode) {
+          case 'fade-float':
+            alpha = p;
+            yOffset = (1 - p) * minDim * 0.024;
+            break;
+          case 'crossfade':
+            alpha = p;
+            break;
+          case 'slide-up':
+            alpha = p;
+            yOffset = (1 - p) * minDim * 0.055;
+            break;
+          case 'slide-down':
+            alpha = p;
+            yOffset = -(1 - p) * minDim * 0.045;
+            break;
+          case 'scale-bloom':
+            alpha = p;
+            scaleFactor = 0.92 + p * 0.08;
+            break;
+          case 'curtain-up':
+            alpha = Math.min(1, p * 1.15);
+            yOffset = (1 - p) * minDim * 0.022;
+            clipProgress = p;
+            break;
+          case 'type-glow':
+            alpha = p;
+            yOffset = (1 - p) * minDim * 0.012;
+            glowStrength = Math.sin(p * Math.PI);
+            break;
         }
       } else if (slideElapsed > slideDuration - fadeOutWindow) {
         const remaining = Math.max(0, slideDuration - slideElapsed);
-        const p = easeOutCubic(remaining / fadeOutWindow);
+        const p = easeOutCubic(Math.max(0, Math.min(1, remaining / fadeOutWindow)));
         alpha = p;
-        if (project.ornaments.animation === 'fade-float') {
-          yOffset = -(1 - p) * minDim * 0.015;
+        switch (animMode) {
+          case 'fade-float':
+            yOffset = -(1 - p) * minDim * 0.016;
+            break;
+          case 'slide-up':
+            yOffset = -(1 - p) * minDim * 0.028;
+            break;
+          case 'slide-down':
+            yOffset = (1 - p) * minDim * 0.024;
+            break;
+          case 'scale-bloom':
+            scaleFactor = 1 + (1 - p) * 0.03;
+            break;
+          case 'curtain-up':
+            clipProgress = p;
+            break;
+          case 'type-glow':
+            glowStrength = (1 - p) * 0.35;
+            break;
         }
       }
     }
 
     const isWide = width / height > 1.35;
     const isUltraWide = width / height > 1.85;
-    const contentWidth = isWide ? width * 0.78 : width * 0.82;
+    const layoutMode = project.ornaments.layout;
+    const isSideQuote = layoutMode === 'side-quote';
+    const contentWidth = isSideQuote
+      ? isWide
+        ? width * 0.68
+        : width * 0.74
+      : layoutMode === 'mihrab-arch'
+        ? isWide
+          ? width * 0.66
+          : width * 0.74
+        : isWide
+          ? width * 0.78
+          : width * 0.82;
 
     // Authentic Quranic Bismillah rules:
     // 1. Surah At-Tawbah (9) has NO Bismillah.
@@ -1236,7 +1700,15 @@ export function renderStudioFrame(opts: RenderFrameOptions) {
     };
 
     // Auto-fit long complete Ayahs (e.g. Ayat al-Kursi 2:255 or Al-Baqarah 2:286) so nothing clips
-    const maxSafeHeight = height * (project.ornaments.layout === 'lower-third' ? 0.62 : 0.78);
+    const maxSafeHeight =
+      height *
+      (layoutMode === 'lower-third'
+        ? 0.62
+        : layoutMode === 'top-focus'
+          ? 0.58
+          : layoutMode === 'mihrab-arch'
+            ? 0.64
+            : 0.78);
     let layout = measureBlock();
     for (let pass = 0; pass < 3 && layout.totalH > maxSafeHeight; pass++) {
       const shrink = Math.max(0.45, Math.sqrt(maxSafeHeight / layout.totalH));
@@ -1266,21 +1738,38 @@ export function renderStudioFrame(opts: RenderFrameOptions) {
         : 0;
 
     let startY = height / 2 - totalTextBlockHeight / 2;
-    if (project.ornaments.layout === 'lower-third') {
+    if (layoutMode === 'lower-third') {
       startY = height - minDim * 0.11 - footerBottomClearance - totalTextBlockHeight;
       startY = Math.max(minDim * 0.12, startY);
-    } else if (project.ornaments.layout === 'poster') {
+    } else if (layoutMode === 'top-focus') {
+      startY = Math.max(
+        minDim * 0.085,
+        Math.min(height * 0.16, height * 0.34 - totalTextBlockHeight * 0.35)
+      );
+    } else if (layoutMode === 'poster') {
       startY = height * 0.48 - totalTextBlockHeight / 2;
+    } else if (layoutMode === 'mihrab-arch') {
+      startY = height * 0.53 - totalTextBlockHeight / 2;
     }
 
     startY += yOffset;
+
+    if (Math.abs(scaleFactor - 1) > 0.0005) {
+      const blockCenterY = startY + totalTextBlockHeight / 2;
+      ctx.translate(width / 2, blockCenterY);
+      ctx.scale(scaleFactor, scaleFactor);
+      ctx.translate(-width / 2, -blockCenterY);
+    }
 
     const isLightDesignSurface =
       project.background.kind === 'design' &&
       LIGHT_DESIGN_IDS.has(project.background.designId);
 
-    // Optional Glass Card backdrop
-    if (project.ornaments.layout === 'glass-card') {
+    const textAnchorX = isSideQuote ? width / 2 + contentWidth * 0.45 : width / 2;
+    const inlineAlign: CanvasTextAlign = isSideQuote ? 'right' : 'center';
+
+    // Composition Layout Backdrops & Ornamental Framing
+    if (layoutMode === 'glass-card') {
       const padX = contentWidth * 0.07;
       const padY = minDim * 0.055;
       const cardX = width / 2 - contentWidth / 2 - padX;
@@ -1302,11 +1791,150 @@ export function renderStudioFrame(opts: RenderFrameOptions) {
       ctx.globalAlpha = alpha * 0.45;
       ctx.stroke();
       ctx.restore();
+    } else if (layoutMode === 'mihrab-arch') {
+      const padX = Math.max(contentWidth * 0.085, minDim * 0.04);
+      const archW = Math.min(width * 0.9, contentWidth + padX * 2);
+      const archLeft = width / 2 - archW / 2;
+      const archRight = width / 2 + archW / 2;
+      const domeH = Math.min(archW * 0.44, Math.max(minDim * 0.13, height * 0.16));
+      const archPadTop = Math.max(domeH * 0.78, minDim * 0.09);
+      const archPadBottom = Math.max(minDim * 0.055, totalTextBlockHeight * 0.1);
+      const archTop = Math.max(minDim * 0.045, startY - archPadTop);
+      const archBottom = Math.min(
+        height - footerBottomClearance - minDim * 0.04,
+        startY + totalTextBlockHeight + archPadBottom
+      );
+      const shoulderY = Math.min(archBottom - minDim * 0.04, archTop + domeH);
+
+      const traceMihrabPath = (inset: number) => {
+        const l = archLeft + inset;
+        const r = archRight - inset;
+        const t = archTop + inset;
+        const b = archBottom - inset;
+        const sY = Math.min(b - minDim * 0.02, shoulderY + inset * 0.45);
+        const w = r - l;
+        const cX = (l + r) / 2;
+        const bottomR = Math.max(0, minDim * 0.018 - inset * 0.35);
+
+        ctx.beginPath();
+        ctx.moveTo(l, sY);
+        ctx.bezierCurveTo(l, t + (sY - t) * 0.32, cX - w * 0.24, t + (sY - t) * 0.16, cX, t);
+        ctx.bezierCurveTo(cX + w * 0.24, t + (sY - t) * 0.16, r, t + (sY - t) * 0.32, r, sY);
+        ctx.lineTo(r, b - bottomR);
+        ctx.quadraticCurveTo(r, b, r - bottomR, b);
+        ctx.lineTo(l + bottomR, b);
+        ctx.quadraticCurveTo(l, b, l, b - bottomR);
+        ctx.closePath();
+      };
+
+      ctx.save();
+      traceMihrabPath(0);
+      ctx.fillStyle = isLightDesignSurface
+        ? 'rgba(255, 252, 244, 0.72)'
+        : 'rgba(10, 13, 20, 0.58)';
+      ctx.fill();
+
+      ctx.strokeStyle = project.typography.accentColor;
+      ctx.lineWidth = Math.max(1.4, minDim * 0.0022);
+      ctx.globalAlpha = alpha * 0.56;
+      ctx.stroke();
+
+      traceMihrabPath(Math.max(6, minDim * 0.011));
+      ctx.lineWidth = Math.max(0.9, minDim * 0.0012);
+      ctx.globalAlpha = alpha * 0.24;
+      ctx.stroke();
+      ctx.restore();
+    } else if (layoutMode === 'split-band') {
+      const padY = minDim * 0.055;
+      const bandX = -width * 0.14;
+      const bandW = width * 1.28;
+      const bandY = startY - padY;
+      const bandH = totalTextBlockHeight + padY * 2;
+
+      ctx.save();
+      ctx.fillStyle = isLightDesignSurface
+        ? 'rgba(255, 252, 244, 0.78)'
+        : 'rgba(9, 12, 18, 0.68)';
+      ctx.fillRect(bandX, bandY, bandW, bandH);
+
+      ctx.strokeStyle = project.typography.accentColor;
+      ctx.globalAlpha = alpha * 0.5;
+      ctx.lineWidth = Math.max(1.2, minDim * 0.0018);
+      ctx.beginPath();
+      ctx.moveTo(bandX, bandY);
+      ctx.lineTo(bandX + bandW, bandY);
+      ctx.moveTo(bandX, bandY + bandH);
+      ctx.lineTo(bandX + bandW, bandY + bandH);
+      ctx.stroke();
+      ctx.restore();
+    } else if (layoutMode === 'poster') {
+      const drawOrnamentRule = (ruleY: number) => {
+        const wing = Math.min(contentWidth * 0.36, minDim * 0.26);
+        const diamondR = Math.max(3.5, minDim * 0.0065);
+        const gap = diamondR * 2.2;
+        ctx.save();
+        ctx.strokeStyle = project.typography.accentColor;
+        ctx.fillStyle = project.typography.accentColor;
+        ctx.globalAlpha = alpha * 0.55;
+        ctx.lineWidth = Math.max(1.2, minDim * 0.0016);
+        ctx.beginPath();
+        ctx.moveTo(width / 2 - wing, ruleY);
+        ctx.lineTo(width / 2 - gap, ruleY);
+        ctx.moveTo(width / 2 + gap, ruleY);
+        ctx.lineTo(width / 2 + wing, ruleY);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(width / 2, ruleY - diamondR);
+        ctx.lineTo(width / 2 + diamondR, ruleY);
+        ctx.lineTo(width / 2, ruleY + diamondR);
+        ctx.lineTo(width / 2 - diamondR, ruleY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      };
+      const ruleOffset = Math.max(20, minDim * 0.044);
+      drawOrnamentRule(startY - ruleOffset);
+      drawOrnamentRule(startY + totalTextBlockHeight + ruleOffset);
+    } else if (layoutMode === 'side-quote') {
+      const barW = Math.max(3, minDim * 0.0055);
+      const barX = textAnchorX + Math.max(16, minDim * 0.026);
+      const barTop = startY - minDim * 0.014;
+      const barH = totalTextBlockHeight + minDim * 0.028;
+
+      ctx.save();
+      ctx.fillStyle = project.typography.accentColor;
+      ctx.globalAlpha = alpha * 0.85;
+      ctx.beginPath();
+      ctx.roundRect(barX, barTop, barW, barH, barW / 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     let cursorY = startY;
-    ctx.textAlign = 'center';
+    ctx.textAlign = inlineAlign;
     ctx.textBaseline = 'top';
+
+    // Clip inner typography upward for curtain-up without clipping glass card border or bottom footer citation
+    const hasInnerClip = clipProgress !== null;
+    if (hasInnerClip) {
+      ctx.save();
+      const clipPadX = contentWidth * 0.14;
+      const clipPadTop = Math.max(baseArabicSize * 0.45, minDim * 0.04);
+      const clipPadBottom = Math.max(baseArabicSize * 0.55, minDim * 0.045);
+      const clipFullTop = startY - clipPadTop;
+      const clipFullHeight = totalTextBlockHeight + clipPadTop + clipPadBottom;
+      const revealH = clipFullHeight * Math.max(0.01, clipProgress);
+      const revealTop = clipFullTop + (clipFullHeight - revealH);
+      ctx.beginPath();
+      ctx.rect(
+        width / 2 - contentWidth / 2 - clipPadX,
+        revealTop,
+        contentWidth + clipPadX * 2,
+        revealH
+      );
+      ctx.clip();
+    }
 
     // Subtle text shadow for legibility on photography
     if (!isLightDesignSurface) {
@@ -1320,9 +1948,11 @@ export function renderStudioFrame(opts: RenderFrameOptions) {
         text
       );
 
-    const drawCitationAt = (topY: number) => {
+    const drawCitationAt = (topY: number, forceCenter = false) => {
       if (!hasVisibleCitation || refHeight <= 0) return;
       ctx.save();
+      const useRightAlign = isSideQuote && !forceCenter;
+      const citeCenterX = forceCenter ? width / 2 : textAnchorX;
       const isRtlCitation = hasRtlScript(displayReferenceLabel);
       const isPureArabicCitation = citationFormat === 'arabic';
       ctx.direction = isPureArabicCitation ? 'rtl' : 'ltr';
@@ -1340,7 +1970,8 @@ export function renderStudioFrame(opts: RenderFrameOptions) {
         const pillPadX = Math.max(14, refSize * 0.95);
         const pillW = Math.min(contentWidth * 0.96, measuredW + pillPadX * 2);
         const pillH = refHeight;
-        const pillX = width / 2 - pillW / 2;
+        const pillX = useRightAlign ? citeCenterX - pillW : citeCenterX - pillW / 2;
+        const textX = pillX + pillW / 2;
 
         ctx.save();
         ctx.shadowBlur = 0;
@@ -1362,43 +1993,67 @@ export function renderStudioFrame(opts: RenderFrameOptions) {
         ctx.globalAlpha = alpha * 0.96;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(displayReferenceLabel, width / 2, centerY, pillW - pillPadX * 1.2);
+        ctx.fillText(displayReferenceLabel, textX, centerY, pillW - pillPadX * 1.2);
       } else if (citationStyle === 'ornamented') {
-        const textMaxW = contentWidth * 0.78;
+        const textMaxW = contentWidth * (useRightAlign ? 0.84 : 0.78);
         const clampedTextW = Math.min(textMaxW, measuredW);
         const lineGap = Math.max(10, refSize * 0.65);
-        const availableWing = (contentWidth * 0.92 - clampedTextW) / 2 - lineGap;
-        const ruleLen = Math.min(width * 0.1, Math.max(0, availableWing));
 
-        if (ruleLen >= 10) {
-          ctx.save();
-          ctx.shadowBlur = 0;
-          ctx.shadowOffsetY = 0;
-          ctx.strokeStyle = project.typography.accentColor;
-          ctx.globalAlpha = alpha * 0.5;
-          ctx.lineWidth = Math.max(1.2, minDim * 0.0016);
-          const leftEnd = width / 2 - clampedTextW / 2 - lineGap;
-          const rightStart = width / 2 + clampedTextW / 2 + lineGap;
-          ctx.beginPath();
-          ctx.moveTo(leftEnd - ruleLen, centerY);
-          ctx.lineTo(leftEnd, centerY);
-          ctx.moveTo(rightStart, centerY);
-          ctx.lineTo(rightStart + ruleLen, centerY);
-          ctx.stroke();
-          ctx.restore();
+        if (useRightAlign) {
+          const ruleLen = Math.min(width * 0.09, Math.max(0, contentWidth * 0.9 - clampedTextW - lineGap));
+          if (ruleLen >= 10) {
+            ctx.save();
+            ctx.shadowBlur = 0;
+            ctx.shadowOffsetY = 0;
+            ctx.strokeStyle = project.typography.accentColor;
+            ctx.globalAlpha = alpha * 0.5;
+            ctx.lineWidth = Math.max(1.2, minDim * 0.0016);
+            const leftEnd = citeCenterX - clampedTextW - lineGap;
+            ctx.beginPath();
+            ctx.moveTo(leftEnd - ruleLen, centerY);
+            ctx.lineTo(leftEnd, centerY);
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.fillStyle = project.typography.accentColor;
+          ctx.globalAlpha = alpha * 0.96;
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(displayReferenceLabel, citeCenterX, centerY, textMaxW);
+        } else {
+          const availableWing = (contentWidth * 0.92 - clampedTextW) / 2 - lineGap;
+          const ruleLen = Math.min(width * 0.1, Math.max(0, availableWing));
+
+          if (ruleLen >= 10) {
+            ctx.save();
+            ctx.shadowBlur = 0;
+            ctx.shadowOffsetY = 0;
+            ctx.strokeStyle = project.typography.accentColor;
+            ctx.globalAlpha = alpha * 0.5;
+            ctx.lineWidth = Math.max(1.2, minDim * 0.0016);
+            const leftEnd = citeCenterX - clampedTextW / 2 - lineGap;
+            const rightStart = citeCenterX + clampedTextW / 2 + lineGap;
+            ctx.beginPath();
+            ctx.moveTo(leftEnd - ruleLen, centerY);
+            ctx.lineTo(leftEnd, centerY);
+            ctx.moveTo(rightStart, centerY);
+            ctx.lineTo(rightStart + ruleLen, centerY);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          ctx.fillStyle = project.typography.accentColor;
+          ctx.globalAlpha = alpha * 0.96;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(displayReferenceLabel, citeCenterX, centerY, textMaxW);
         }
-
-        ctx.fillStyle = project.typography.accentColor;
-        ctx.globalAlpha = alpha * 0.96;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(displayReferenceLabel, width / 2, centerY, textMaxW);
       } else {
         ctx.fillStyle = project.typography.accentColor;
         ctx.globalAlpha = alpha * 0.95;
-        ctx.textAlign = 'center';
+        ctx.textAlign = useRightAlign ? 'right' : 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(displayReferenceLabel, width / 2, centerY, contentWidth * 0.96);
+        ctx.fillText(displayReferenceLabel, citeCenterX, centerY, contentWidth * 0.96);
       }
       ctx.restore();
     };
@@ -1411,21 +2066,39 @@ export function renderStudioFrame(opts: RenderFrameOptions) {
 
     // Authentic Bismillah Header (never on Surah 9, never duplicated on 1:1)
     if (shouldShowBismillah) {
+      ctx.save();
+      if (glowStrength > 0.01) {
+        ctx.shadowColor = project.typography.accentColor;
+        ctx.shadowBlur = Math.max(8, minDim * 0.026) * glowStrength;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 0;
+      }
       ctx.fillStyle = project.typography.accentColor;
       ctx.font = `400 ${Math.round(baseArabicSize * 0.56)}px "${project.typography.arabicFont}", "KFGQPC Uthmanic Script HAFS", "Amiri Quran", serif`;
       ctx.direction = 'rtl';
-      ctx.fillText('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', width / 2, cursorY);
+      ctx.textAlign = inlineAlign;
+      ctx.fillText('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', textAnchorX, cursorY);
+      ctx.restore();
       cursorY += bismillahHeight;
     }
 
     // Arabic Verse Lines
+    ctx.save();
+    if (glowStrength > 0.01) {
+      ctx.shadowColor = project.typography.accentColor;
+      ctx.shadowBlur = Math.max(10, minDim * 0.032) * glowStrength;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+    }
     ctx.fillStyle = project.typography.textColor;
     ctx.font = `${arabicFontWeight} ${Math.round(baseArabicSize)}px "${project.typography.arabicFont}", "KFGQPC Uthmanic Script HAFS", "Amiri Quran", "Amiri", serif`;
     ctx.direction = 'rtl';
+    ctx.textAlign = inlineAlign;
     for (const line of arabicLines) {
-      ctx.fillText(line, width / 2, cursorY);
+      ctx.fillText(line, textAnchorX, cursorY);
       cursorY += arabicLineHeight;
     }
+    ctx.restore();
 
     // Ornamental divider line between Arabic & translation
     if (transLines.length > 0) {
@@ -1437,19 +2110,25 @@ export function renderStudioFrame(opts: RenderFrameOptions) {
       ctx.lineWidth = Math.max(1.5, minDim * 0.002);
       const ruleW = Math.min(width * 0.14, 140);
       ctx.beginPath();
-      ctx.moveTo(width / 2 - ruleW / 2, cursorY);
-      ctx.lineTo(width / 2 + ruleW / 2, cursorY);
+      if (isSideQuote) {
+        ctx.moveTo(textAnchorX - ruleW, cursorY);
+        ctx.lineTo(textAnchorX, cursorY);
+      } else {
+        ctx.moveTo(width / 2 - ruleW / 2, cursorY);
+        ctx.lineTo(width / 2 + ruleW / 2, cursorY);
+      }
       ctx.stroke();
       ctx.restore();
       cursorY += gapBetweenBlocks * 0.65;
 
       // Translation Lines
       ctx.direction = isTranslationRtl ? 'rtl' : 'ltr';
+      ctx.textAlign = inlineAlign;
       ctx.fillStyle = project.typography.textColor;
       ctx.globalAlpha = alpha * 0.9;
       ctx.font = `400 ${Math.round(baseTransSize)}px ${translationFontStack}`;
       for (const line of transLines) {
-        ctx.fillText(line, width / 2, cursorY);
+        ctx.fillText(line, textAnchorX, cursorY);
         cursorY += transLineHeight;
       }
     }
@@ -1458,6 +2137,10 @@ export function renderStudioFrame(opts: RenderFrameOptions) {
     if (hasVisibleCitation && citationPosition === 'below-verse') {
       cursorY += gapBetweenBlocks * 0.75;
       drawCitationAt(cursorY);
+    }
+
+    if (hasInnerClip) {
+      ctx.restore();
     }
 
     // Citation Pinned to Bottom Footer
@@ -1471,7 +2154,7 @@ export function renderStudioFrame(opts: RenderFrameOptions) {
         startY + totalTextBlockHeight + minDim * 0.025,
         height - progressPad - bottomReserved - refHeight
       );
-      drawCitationAt(footerTopY);
+      drawCitationAt(footerTopY, true);
     }
 
     ctx.restore();

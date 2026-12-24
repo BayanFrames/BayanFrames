@@ -188,6 +188,7 @@ export function App() {
   const [project, setProject] = useState<StudioProject>(() =>
     bootDraft ? bootDraft.project : fallbackProjectRef.current!
   );
+  const [animationPreviewNonce, setAnimationPreviewNonce] = useState(0);
   const {
     firebaseUser,
     currentUser,
@@ -890,7 +891,7 @@ export function App() {
 
   const handleApplyPreset = async (preset: StudioPreset) => {
     const runId = ++audioSyncRunIdRef.current;
-    const reciterId = project.audio.reciterId;
+    const reciterId = preset.audio?.reciterId || project.audio.reciterId;
     const nextAudioMode = project.audio.mode;
     const shouldFit = nextAudioMode === 'reciter' && project.audio.autoFitDuration;
 
@@ -904,6 +905,7 @@ export function App() {
       audio: {
         ...prev.audio,
         ...(preset.audio || {}),
+        reciterId,
         ambientSound: 'none',
         ambientVolume: 0,
       },
@@ -1297,6 +1299,7 @@ export function App() {
         isSettingsOpen={isSettingsOpen}
         resultCount={exportResults.length}
         enteredViaCurtain={enteredViaCurtain}
+        language={language}
         t={t}
       />
 
@@ -1407,6 +1410,7 @@ export function App() {
             isSyncingAudio={isSyncingAudio}
             onSyncReciterDurations={() => syncSlidesToAudio(undefined, undefined, undefined, { manual: true })}
             onGoToExport={() => setActiveSection('export')}
+            onPreviewAnimation={() => setAnimationPreviewNonce((n) => n + 1)}
             t={t}
           />
 
@@ -1430,6 +1434,7 @@ export function App() {
             }
             onChangeReciter={handleChangeReciter}
             onSyncReciterDurations={() => syncSlidesToAudio(undefined, undefined, undefined, { manual: true })}
+            animationPreviewNonce={animationPreviewNonce}
             t={t}
           />
         </div>

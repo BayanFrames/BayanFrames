@@ -26,7 +26,7 @@ const EN_ROUTE_META: Record<RouteKey, RouteSeoMeta> = {
     canonicalPath: '/',
     title: 'BayanFrames — Free Quran Video & Recitation Studio',
     description:
-      'Create free Quran recitation videos in 9:16 Reels, 1:1, and 16:9 YouTube formats with Uthmani calligraphy, 105 editions, and 167 synced reciters.',
+      'Create free Quran recitation videos in 9:16 Reels, 1:1, and 16:9 YouTube formats with Uthmani calligraphy, 105 editions, and 293 synced reciters.',
     ogType: 'website',
     robots: 'index, follow',
   },
@@ -101,7 +101,7 @@ const LOCALIZED_HOME_STUDIO_OVERRIDES: Partial<
     home: {
       title: 'بيان فريمز — استوديو فيديوهات القرآن وتلاواته مجاناً',
       description:
-        'أنشئ فيديوهات تلاوات قرآنية مجانية بمقاسات ريلز ويوتيوب 9:16 و1:1 و16:9 بالرسم العثماني و105 ترجمات و167 قارئاً متزامناً بدون علامة مائية.',
+        'أنشئ فيديوهات تلاوات قرآنية مجانية بمقاسات ريلز ويوتيوب 9:16 و1:1 و16:9 بالرسم العثماني و105 ترجمات و293 قارئاً متزامناً بدون علامة مائية.',
     },
     studio: {
       title: 'استوديو تصميم الآيات وفيديوهات القرآن | بيان فريمز',

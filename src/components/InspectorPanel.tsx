@@ -15,6 +15,7 @@ import {
   ArrowRight,
   ArrowLeft,
   AlertTriangle,
+  Play,
 } from 'lucide-react';
 import {
   ArabicFontId,
@@ -68,6 +69,12 @@ import {
 import { ColorPickerField } from './ColorPickerField';
 import { BufferedNumberInput } from './BufferedNumberInput';
 import { BrandLogo } from './BrandLogo';
+import {
+  preloadImageAsset,
+  preloadPosterBatch,
+  warmVideoAsset,
+  warmVideoPosterAndClip,
+} from '../services/mediaPreloader';
 
 export type InspectorTab = 'size' | 'visual' | 'quran' | 'style';
 
@@ -89,6 +96,7 @@ interface InspectorPanelProps {
   isSyncingAudio: boolean;
   onSyncReciterDurations: () => void;
   onGoToExport?: () => void;
+  onPreviewAnimation?: () => void;
   t: Translations;
 }
 
@@ -142,12 +150,153 @@ const LAYOUT_OPTIONS: { id: LayoutTemplateId; label: string }[] = [
   { id: 'lower-third', label: 'Cinema Lower-Third' },
   { id: 'glass-card', label: 'Framed Glass Card' },
   { id: 'poster', label: 'Calligraphic Poster' },
+  { id: 'mihrab-arch', label: 'Mihrab Arch' },
+  { id: 'top-focus', label: 'Top Horizon' },
+  { id: 'split-band', label: 'Cinema Band' },
+  { id: 'side-quote', label: 'Editorial Quote' },
 ];
+
+const LayoutMiniatureThumb: React.FC<{ id: LayoutTemplateId; accentColor: string }> = ({
+  id,
+  accentColor,
+}) => {
+  switch (id) {
+    case 'lower-third':
+      return (
+        <div className="absolute inset-0 flex flex-col justify-end p-1.5">
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/85 via-black/45 to-transparent"
+          />
+          <div className="relative z-10 flex flex-col items-center gap-[3px] pb-0.5">
+            <span className="h-[3px] w-10 rounded-full bg-[#F8F5EE]/90" />
+            <span className="h-[2px] w-7 rounded-full bg-zinc-400/75" />
+          </div>
+        </div>
+      );
+    case 'glass-card':
+      return (
+        <div className="absolute inset-0 flex items-center justify-center p-1.5">
+          <div
+            className="w-[78%] h-[76%] rounded-[5px] bg-[#141821]/85 border flex flex-col items-center justify-center gap-[3px]"
+            style={{ borderColor: `${accentColor}88` }}
+          >
+            <span className="h-[3px] w-9 rounded-full bg-[#F8F5EE]/90" />
+            <span className="h-[1.5px] w-4 rounded-full" style={{ backgroundColor: accentColor }} />
+            <span className="h-[2px] w-7 rounded-full bg-zinc-400/70" />
+          </div>
+        </div>
+      );
+    case 'poster':
+      return (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-[4px]">
+          <div className="flex items-center gap-1">
+            <span className="h-px w-4" style={{ backgroundColor: `${accentColor}99` }} />
+            <span
+              className="w-1 h-1 rotate-45 inline-block"
+              style={{ backgroundColor: accentColor }}
+            />
+            <span className="h-px w-4" style={{ backgroundColor: `${accentColor}99` }} />
+          </div>
+          <span className="h-[3.5px] w-11 rounded-full bg-[#F8F5EE]/90" />
+          <span className="h-[2px] w-7 rounded-full bg-zinc-400/70" />
+          <div className="flex items-center gap-1">
+            <span className="h-px w-4" style={{ backgroundColor: `${accentColor}99` }} />
+            <span
+              className="w-1 h-1 rotate-45 inline-block"
+              style={{ backgroundColor: accentColor }}
+            />
+            <span className="h-px w-4" style={{ backgroundColor: `${accentColor}99` }} />
+          </div>
+        </div>
+      );
+    case 'mihrab-arch':
+      return (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <svg
+            viewBox="0 0 80 44"
+            className="w-full h-full"
+            aria-hidden="true"
+            preserveAspectRatio="xMidYMid meet"
+          >
+            <path
+              d="M21 20 C21 10, 32 7, 40 4 C48 7, 59 10, 59 20 L59 38 Q59 40 57 40 L23 40 Q21 40 21 38 Z"
+              fill="rgba(16, 20, 30, 0.85)"
+              stroke={accentColor}
+              strokeOpacity="0.8"
+              strokeWidth="1.2"
+            />
+            <path
+              d="M24 21 C24 12.5, 33 9.8, 40 7.5 C47 9.8, 56 12.5, 56 21 L56 37 L24 37 Z"
+              fill="none"
+              stroke={accentColor}
+              strokeOpacity="0.32"
+              strokeWidth="0.7"
+            />
+            <rect x="29" y="21" width="22" height="3" rx="1.5" fill="rgba(248,245,238,0.9)" />
+            <rect x="33" y="27" width="14" height="2" rx="1" fill="rgba(161,161,170,0.75)" />
+          </svg>
+        </div>
+      );
+    case 'top-focus':
+      return (
+        <div className="absolute inset-0 flex flex-col justify-start p-1.5">
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-black/85 via-black/45 to-transparent"
+          />
+          <div className="relative z-10 flex flex-col items-center gap-[3px] pt-0.5">
+            <span className="h-[3px] w-10 rounded-full bg-[#F8F5EE]/90" />
+            <span className="h-[2px] w-7 rounded-full bg-zinc-400/75" />
+          </div>
+        </div>
+      );
+    case 'split-band':
+      return (
+        <div className="absolute inset-0 flex items-center">
+          <div
+            className="w-full py-2 bg-[#141821]/85 border-y flex flex-col items-center gap-[3px]"
+            style={{ borderColor: `${accentColor}88` }}
+          >
+            <span className="h-[3px] w-11 rounded-full bg-[#F8F5EE]/90" />
+            <span className="h-[2px] w-7 rounded-full bg-zinc-400/75" />
+          </div>
+        </div>
+      );
+    case 'side-quote':
+      return (
+        <div className="absolute inset-0 flex items-center justify-end pr-3.5 gap-2">
+          <div className="flex flex-col items-end gap-[3px]">
+            <span className="h-[3px] w-10 rounded-full bg-[#F8F5EE]/90" />
+            <span className="h-[1.5px] w-5 rounded-full" style={{ backgroundColor: `${accentColor}bb` }} />
+            <span className="h-[2px] w-7 rounded-full bg-zinc-400/75" />
+          </div>
+          <span
+            className="w-[2.5px] h-6 rounded-full shrink-0"
+            style={{ backgroundColor: accentColor }}
+          />
+        </div>
+      );
+    case 'editorial':
+    default:
+      return (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-[3.5px]">
+          <span className="h-[3px] w-11 rounded-full bg-[#F8F5EE]/90" />
+          <span className="h-[1.5px] w-4 rounded-full" style={{ backgroundColor: `${accentColor}bb` }} />
+          <span className="h-[2px] w-8 rounded-full bg-zinc-400/75" />
+        </div>
+      );
+  }
+};
 
 const ANIMATION_OPTIONS: { id: TextAnimationId; label: string }[] = [
   { id: 'fade-float', label: 'Fade & Float' },
   { id: 'crossfade', label: 'Crossfade' },
   { id: 'slide-up', label: 'Slide Up' },
+  { id: 'slide-down', label: 'Descend' },
+  { id: 'scale-bloom', label: 'Soft Zoom' },
+  { id: 'curtain-up', label: 'Line Reveal' },
+  { id: 'type-glow', label: 'Calm Glow' },
   { id: 'static', label: 'Static' },
 ];
 
@@ -243,6 +392,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   isSyncingAudio,
   onSyncReciterDurations,
   onGoToExport,
+  onPreviewAnimation,
   t,
 }) => {
   const mediaInputRef = useRef<HTMLInputElement | null>(null);
@@ -276,6 +426,15 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       setTranslationEd(resolveDefaultEdition(language));
     }
   }, [language]);
+  useEffect(() => {
+    if (activeTab !== 'visual') return;
+    preloadPosterBatch(INCLUDED_VIDEOS.map((v) => v.poster), 8);
+    if (project.background.kind === 'video' && project.background.videoId) {
+      const activeVid = INCLUDED_VIDEOS.find((v) => v.id === project.background.videoId);
+      if (activeVid) warmVideoAsset(activeVid.src, true);
+    }
+  }, [activeTab, project.background.kind, project.background.videoId]);
+
   useEffect(() => {
     return () => {
       if (designAnimTimerRef.current) {
@@ -894,13 +1053,20 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       <button
                         key={vid.id}
                         type="button"
-                        onMouseEnter={() => setHoveredVideoId(vid.id)}
+                        onMouseEnter={() => {
+                          warmVideoPosterAndClip(vid.poster, vid.src);
+                          setHoveredVideoId(vid.id);
+                        }}
                         onMouseLeave={() => setHoveredVideoId((prev) => (prev === vid.id ? null : prev))}
-                        onFocus={() => setHoveredVideoId(vid.id)}
+                        onFocus={() => {
+                          warmVideoPosterAndClip(vid.poster, vid.src);
+                          setHoveredVideoId(vid.id);
+                        }}
                         onBlur={() => setHoveredVideoId((prev) => (prev === vid.id ? null : prev))}
-                        onClick={() =>
-                          onUpdateBackground({ kind: 'video', videoId: vid.id, motion: 'static' })
-                        }
+                        onClick={() => {
+                          warmVideoAsset(vid.src, true);
+                          onUpdateBackground({ kind: 'video', videoId: vid.id, motion: 'static' });
+                        }}
                         className={`group relative rounded-lg overflow-hidden border text-start transition-all ${
                           selected
                             ? 'border-[#B8862D] dark:border-[#D4A853] ring-1 ring-[#B8862D] dark:ring-[#D4A853]'
@@ -986,6 +1152,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       <button
                         key={photo.id}
                         type="button"
+                        onMouseEnter={() => preloadImageAsset(photo.src)}
+                        onFocus={() => preloadImageAsset(photo.src)}
                         onClick={() =>
                           onUpdateBackground({ kind: 'photo', photoId: photo.id })
                         }
@@ -1042,10 +1210,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                           if (designAnimTimerRef.current) {
                             window.clearTimeout(designAnimTimerRef.current);
                           }
-                          setActivatingDesignId(design.id);
-                          designAnimTimerRef.current = window.setTimeout(() => {
-                            setActivatingDesignId((cur) => (cur === design.id ? null : cur));
-                          }, 340);
+                          setActivatingDesignId(null);
                           onUpdateBackground({
                             kind: 'design',
                             designId: design.id,
@@ -1646,26 +1811,55 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
         {activeTab === 'style' && (
           <div key="tab-style" className={`space-y-5 ${isRapidTabSwitch ? '' : 'bayan-mode-enter'}`}>
-            {/* Layout Presets */}
+            {/* Layout Presets — Visual composition previews */}
             <div className="space-y-2">
               <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
                 {t.compositionLayout}
               </h2>
-              <div className="grid grid-cols-2 gap-2">
-                {LAYOUT_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => onUpdateOrnaments({ layout: opt.id })}
-                    className={`py-2 px-2.5 rounded-lg border text-xs font-medium text-start transition-colors ${
-                      project.ornaments.layout === opt.id
-                        ? 'bg-[#C9963B]/10 dark:bg-[#1B202C] border-[#B8862D] dark:border-[#D4A853] text-slate-900 dark:text-white'
-                        : 'bg-slate-50 dark:bg-[#161922] border-slate-200 dark:border-white/10 text-slate-600 dark:text-zinc-400'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
+              <div className="grid grid-cols-2 gap-1.5">
+                {LAYOUT_OPTIONS.map((opt) => {
+                  const isActive = project.ornaments.layout === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => onUpdateOrnaments({ layout: opt.id })}
+                      className={`group flex flex-col overflow-hidden rounded-lg border text-start transition-colors ${
+                        isActive
+                          ? 'bg-[#C9963B]/10 border-[#B8862D] dark:border-[#D4A853]'
+                          : 'bg-slate-50 dark:bg-[#161922] border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/25'
+                      }`}
+                    >
+                      <div className="relative w-full h-11 bg-[#0E1117] overflow-hidden border-b border-black/20 dark:border-white/5">
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-0 pointer-events-none opacity-40"
+                          style={{
+                            background: `radial-gradient(circle at 50% 55%, ${project.typography.accentColor}26 0%, transparent 74%)`,
+                          }}
+                        />
+                        <LayoutMiniatureThumb
+                          id={opt.id}
+                          accentColor={project.typography.accentColor}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between gap-1 px-2 py-1.5">
+                        <span
+                          className={`text-[10.5px] font-medium truncate ${
+                            isActive
+                              ? 'text-[#B8862D] dark:text-[#D4A853]'
+                              : 'text-slate-600 dark:text-zinc-400 group-hover:text-slate-900 dark:group-hover:text-zinc-200'
+                          }`}
+                        >
+                          {opt.label}
+                        </span>
+                        {isActive && (
+                          <Check className="w-3 h-3 shrink-0 text-[#B8862D] dark:text-[#D4A853]" />
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -1770,26 +1964,85 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               />
             </div>
 
-            {/* Text Animation */}
-            <div className="space-y-1.5">
-              <span className="text-[11px] text-slate-500 dark:text-zinc-400">
-                {t.verseTransition}
-              </span>
-              <div className="grid grid-cols-2 gap-1.5">
-                {ANIMATION_OPTIONS.map((anim) => (
+            {/* Text Animation — Pre-loaded live preview tiles */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+                  {t.verseTransition}
+                </span>
+                {onPreviewAnimation && (
                   <button
-                    key={anim.id}
                     type="button"
-                    onClick={() => onUpdateOrnaments({ animation: anim.id })}
-                    className={`py-1.5 px-2 rounded text-[11px] font-medium border transition-colors ${
-                      project.ornaments.animation === anim.id
-                        ? 'bg-[#C9963B]/15 border-[#B8862D] dark:border-[#D4A853] text-[#B8862D] dark:text-[#D4A853]'
-                        : 'bg-slate-50 dark:bg-[#161922] border-slate-200 dark:border-white/10 text-slate-600 dark:text-zinc-400'
-                    }`}
+                    onClick={onPreviewAnimation}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium text-[#B8862D] dark:text-[#D4A853] bg-[#C9963B]/10 hover:bg-[#C9963B]/20 border border-[#B8862D]/25 dark:border-[#D4A853]/30 transition-colors"
+                    aria-label="Replay text animation preview"
                   >
-                    {anim.label}
+                    <Play className="w-2.5 h-2.5 fill-current" />
+                    <span>Preview</span>
                   </button>
-                ))}
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {ANIMATION_OPTIONS.map((anim) => {
+                  const isActive = project.ornaments.animation === anim.id;
+                  return (
+                    <button
+                      key={anim.id}
+                      type="button"
+                      onClick={() => {
+                        onUpdateOrnaments({ animation: anim.id });
+                        onPreviewAnimation?.();
+                      }}
+                      className={`bayan-anim-card ${isActive ? 'is-active' : ''} group flex flex-col overflow-hidden rounded-lg border text-start transition-colors ${
+                        isActive
+                          ? 'bg-[#C9963B]/10 border-[#B8862D] dark:border-[#D4A853]'
+                          : 'bg-slate-50 dark:bg-[#161922] border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/25'
+                      }`}
+                    >
+                      <div
+                        className="relative w-full h-11 bg-[#0E1117] flex items-center justify-center overflow-hidden border-b border-black/20 dark:border-white/5"
+                        style={
+                          {
+                            '--bayan-preview-glow': project.typography.accentColor,
+                          } as React.CSSProperties
+                        }
+                      >
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-0 pointer-events-none opacity-40"
+                          style={{
+                            background: `radial-gradient(circle at 50% 60%, ${project.typography.accentColor}26 0%, transparent 72%)`,
+                          }}
+                        />
+                        <span
+                          dir="rtl"
+                          className={`bayan-anim-preview bayan-anim-preview-${anim.id} relative z-10 text-[13px] select-none pointer-events-none ${
+                            isActive ? 'text-[#F8F5EE]' : 'text-zinc-200/90'
+                          }`}
+                          style={{
+                            fontFamily: `"${project.typography.arabicFont}", "Kufam", "Amiri Quran", serif`,
+                          }}
+                        >
+                          بِسْمِ ٱللَّهِ
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-1 px-2 py-1.5">
+                        <span
+                          className={`text-[10.5px] font-medium truncate ${
+                            isActive
+                              ? 'text-[#B8862D] dark:text-[#D4A853]'
+                              : 'text-slate-600 dark:text-zinc-400 group-hover:text-slate-900 dark:group-hover:text-zinc-200'
+                          }`}
+                        >
+                          {anim.label}
+                        </span>
+                        {isActive && (
+                          <Check className="w-3 h-3 shrink-0 text-[#B8862D] dark:text-[#D4A853]" />
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

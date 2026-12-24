@@ -12,6 +12,7 @@ import { UserNavControls } from './UserNavControls';
 import { LanguagePicker } from './LanguagePicker';
 import { AnimatedBurgerIcon } from './AnimatedBurgerIcon';
 import { PWAInstallButton } from './PWAInstallButton';
+import { DailyAyahCard } from './DailyAyahCard';
 
 interface HomePageProps {
   language: AppLanguage;
@@ -219,7 +220,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 align="end"
               />
             </div>
-            <PWAInstallButton variant="compact" className="hidden sm:flex w-9 h-9" />
+            <PWAInstallButton variant="compact" language={language} className="hidden sm:flex w-9 h-9" />
             <UserNavControls
               currentUser={currentUser}
               isGuestMode={isGuestMode}
@@ -282,7 +283,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   />
                 </div>
                 <div className="flex items-center gap-2">
-                  <PWAInstallButton variant="menu" />
+                  <PWAInstallButton variant="menu" language={language} />
                   <button
                     type="button"
                     onClick={() => onChangeTheme(theme === 'dark' ? 'light' : 'dark')}
@@ -506,6 +507,9 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </section>
 
+        {/* Daily Ayah of the Day */}
+        <DailyAyahCard language={language} onLoadIntoStudio={onApplyPresetAndEnter} />
+
         {/* Capabilities Asymmetric Bento Section */}
         <section
           id="capabilities"
@@ -544,7 +548,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{c.cap3Title}</h3>
                 <p className="text-sm leading-relaxed text-slate-600 dark:text-zinc-300">{c.cap3Desc}</p>
                 <p className="text-xs text-slate-500 dark:text-zinc-400 pt-2">
-                  12 Nature Loop Videos · 43 Scenic Photos · 24 Geometric Loops · No Music
+                  {INCLUDED_VIDEOS.length} Real Loop Videos · {INCLUDED_PHOTOS.length} Scenic Photos · 36 Moving Designs · No Music
                 </p>
               </div>
 
