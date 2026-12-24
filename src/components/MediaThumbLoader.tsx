@@ -180,11 +180,13 @@ export const DesignSwatchPreview: React.FC<DesignSwatchPreviewProps> = ({
     return () => cancelAnimationFrame(rafId);
   }, [designId, isSelected, isHovered, canvasWidth, canvasHeight]);
 
+  const hasPosition = /\b(absolute|fixed|sticky|static)\b/.test(className);
+
   return (
     <div
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      className={`relative overflow-hidden ${className}`}
+      className={`${hasPosition ? '' : 'relative '}overflow-hidden ${className}`}
       style={{ background: previewBg }}
     >
       <canvas
@@ -192,7 +194,7 @@ export const DesignSwatchPreview: React.FC<DesignSwatchPreviewProps> = ({
         width={canvasWidth}
         height={canvasHeight}
         aria-hidden="true"
-        className="w-full h-full block"
+        className="w-full h-full block object-cover"
       />
       {isActivating && (
         <div

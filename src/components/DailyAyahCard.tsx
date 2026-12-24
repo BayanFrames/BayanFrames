@@ -251,7 +251,11 @@ export const DailyAyahCard: React.FC<DailyAyahCardProps> = ({ language, onLoadIn
           </div>
         </div>
 
-        <article className="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 bg-[#0D0F14] shadow-sm">
+        <article
+          className={`relative rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 shadow-sm ${
+            isLight ? 'bg-[#FAF7F0]' : 'bg-[#0D0F14]'
+          }`}
+        >
           {backdropPhoto && (
             <LoadedImage
               src={backdropPhoto.src}
@@ -273,13 +277,15 @@ export const DailyAyahCard: React.FC<DailyAyahCardProps> = ({ language, onLoadIn
             />
           )}
           {backdropDesign && (
-            <DesignSwatchPreview
-              designId={backdropDesign.id}
-              previewBg={backdropDesign.previewBg}
-              canvasWidth={480}
-              canvasHeight={240}
-              className="absolute inset-0 w-full h-full"
-            />
+            <div className="absolute inset-0 w-full h-full pointer-events-none">
+              <DesignSwatchPreview
+                designId={backdropDesign.id}
+                previewBg={backdropDesign.previewBg}
+                canvasWidth={720}
+                canvasHeight={420}
+                className="w-full h-full"
+              />
+            </div>
           )}
 
           {/* Readability scrim */}
