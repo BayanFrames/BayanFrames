@@ -602,6 +602,74 @@ input[type="range"] {
   transform-origin: center bottom;
 }
 
+@keyframes bayanBackdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.bayan-backdrop-in {
+  animation: bayanBackdropFadeIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes bayanModalSpringPop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.92);
+  }
+  58% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0) scale(1.018);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.bayan-modal-pop {
+  animation: bayanModalSpringPop 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes bayanPopRow {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 9px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.bayan-pop-item {
+  animation: bayanPopRow 260ms cubic-bezier(0.16, 1, 0.3, 1) var(--pop-delay, 0ms) both;
+}
+
+@keyframes bayanIconPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) rotate(-10deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.1) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.bayan-icon-pop {
+  animation: bayanIconPop 340ms cubic-bezier(0.16, 1, 0.3, 1) 70ms both;
+}
+
+
 /* Hide default number input spinners for custom modern steppers */
 .bayan-no-spinner {
   -moz-appearance: textfield;
@@ -685,6 +753,10 @@ input[type="range"] {
   .bayan-pop-check,
   .bayan-draw-check,
   .bayan-modal-origin-in,
+  .bayan-backdrop-in,
+  .bayan-modal-pop,
+  .bayan-pop-item,
+  .bayan-icon-pop,
   .bayan-count-up,
   .bayan-count-down,
   .bayan-shimmer-sweep {

@@ -22,6 +22,7 @@ import {
   Mail,
 } from 'lucide-react';
 import { AppLanguage, AppTheme, Translations } from '../data/i18n';
+import { getUnloadedVersesCopy } from '../data/unloadedVersesI18n';
 import {
   PeakEndWinBadge,
   SlidingSegmentedControl,
@@ -1326,7 +1327,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#C9963B]/15 border border-[#C9963B]/40 text-[11px] font-semibold text-[#8C6114] dark:text-[#D4A853] hover:bg-[#C9963B]/25 transition-colors"
                           >
                             <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                            <span>Open email app</span>
+                            <span>{getUnloadedVersesCopy(language).openEmailApp}</span>
                           </a>
                           <button
                             type="button"
@@ -1338,7 +1339,11 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                             ) : (
                               <Copy className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                             )}
-                            <span>{sugCopied ? 'Copied' : 'Copy message'}</span>
+                            <span>
+                              {sugCopied
+                                ? getUnloadedVersesCopy(language).copied
+                                : getUnloadedVersesCopy(language).copyMessage}
+                            </span>
                           </button>
                         </div>
                       )}

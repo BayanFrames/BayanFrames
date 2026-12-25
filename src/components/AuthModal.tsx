@@ -214,7 +214,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         {/* Header */}
         <div className="px-6 pt-5 pb-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <BrandLogo borderless className="w-8 h-8 shrink-0" alt={t.brandName} />
+            <BrandLogo className="w-8 h-8 shrink-0" alt={t.brandName} />
             <div className="min-w-0">
               <h2
                 id="bayan-auth-modal-title"

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Maximize2,
   Image as ImageIcon,
@@ -16,6 +17,9 @@ import {
   ArrowLeft,
   AlertTriangle,
   Play,
+  X,
+  Mic,
+  Languages,
 } from 'lucide-react';
 import {
   ArabicFontId,
@@ -53,6 +57,7 @@ import {
   resolveSlidesAudioForReciter,
 } from '../data/quranLibrary';
 import { AppLanguage, Translations, getLanguageMeta, isRtlLanguage } from '../data/i18n';
+import { getUnloadedVersesCopy } from '../data/unloadedVersesI18n';
 import { resolveCitationFontSpec } from '../services/canvasRenderer';
 import { ScrollFadeSelect, ScrollFadeSelectOption } from './ScrollFadeSelect';
 import {
@@ -411,6 +416,18 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   const [translationEd, setTranslationEd] = useState(() => resolveDefaultEdition(language));
   const [isLoadingVerses, setIsLoadingVerses] = useState(false);
   const [loadStatus, setLoadStatus] = useState<string | null>(null);
+  const [hasUnloadedSelection, setHasUnloadedSelection] = useState(false);
+  const [lastLoadedKey, setLastLoadedKey] = useState<string | null>(null);
+  const [showUnloadPrompt, setShowUnloadPrompt] = useState(false);
+  const [pendingTabTarget, setPendingTabTarget] = useState<InspectorTab | null>(null);
+  const currentQuranKey = `${selectedSurah}:${fromAyah}:${toAyah}:${translationEd}`;
+  const unloadCopy = useMemo(() => getUnloadedVersesCopy(language), [language]);
+  const SKIP_HOLD_MS = 1100;
+  const [skipHoldProgress, setSkipHoldProgress] = useState(0);
+  const [isHoldingSkip, setIsHoldingSkip] = useState(false);
+  const skipHoldRafRef = useRef<number | null>(null);
+  const skipHoldStartRef = useRef<number | null>(null);
+  const skipHoldTriggeredRef = useRef(false);
   const [mediaUploadError, setMediaUploadError] = useState<string | null>(null);
   const [audioUploadError, setAudioUploadError] = useState<string | null>(null);
   const [logoUploadError, setLogoUploadError] = useState<string | null>(null);
@@ -462,11 +479,61 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
     }
   }, [activeTab, t.doneNextVisual, t.doneNextQuran, t.doneNextStyle, t.doneGoToExport]);
 
+  const cancelSkipHold = () => {
+    if (skipHoldRafRef.current !== null) {
+      window.cancelAnimationFrame(skipHoldRafRef.current);
+      skipHoldRafRef.current = null;
+    }
+    skipHoldStartRef.current = null;
+    skipHoldTriggeredRef.current = false;
+    setIsHoldingSkip(false);
+    setSkipHoldProgress(0);
+  };
+
+  useEffect(() => {
+    if (!showUnloadPrompt) {
+      cancelSkipHold();
+      return;
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isLoadingVerses) {
+        cancelSkipHold();
+        setShowUnloadPrompt(false);
+        setPendingTabTarget(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      cancelSkipHold();
+    };
+  }, [showUnloadPrompt, isLoadingVerses]);
+
+  const requestTabChange = (targetTab: InspectorTab, scrollToTop = false) => {
+    const shouldPromptUnloaded =
+      activeTab === 'quran' &&
+      targetTab === 'style' &&
+      quranSubMode === 'website' &&
+      hasUnloadedSelection &&
+      currentQuranKey !== lastLoadedKey &&
+      !isLoadingVerses;
+
+    if (shouldPromptUnloaded) {
+      setPendingTabTarget(targetTab);
+      setShowUnloadPrompt(true);
+      return;
+    }
+
+    recordTabSwitch();
+    onTabChange(targetTab);
+    if (scrollToTop) {
+      contentScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const handleDoneStep = () => {
     if (stepConfig.nextTab) {
-      recordTabSwitch();
-      onTabChange(stepConfig.nextTab);
-      contentScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+      requestTabChange(stepConfig.nextTab, true);
     } else {
       onGoToExport?.();
     }
@@ -753,9 +820,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
     }
   };
 
-  const handleLoadFromWebsite = async () => {
+  const handleLoadFromWebsite = async (): Promise<boolean> => {
     setIsLoadingVerses(true);
     setLoadStatus(null);
+    const keySnapshot = currentQuranKey;
     try {
       const { slides, source } = await fetchSurahVerses(
         selectedSurah,
@@ -765,16 +833,71 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         project.audio.reciterId
       );
       onReplaceSlides(slides, `Surah ${currentSurahMeta.englishName}`);
+      setLastLoadedKey(keySnapshot);
+      setHasUnloadedSelection(false);
       setLoadStatus(
         source === 'live'
-          ? `Loaded ${slides.length} verse(s) with audio.`
-          : `Loaded ${slides.length} verse(s) from built-in collection.`
+          ? unloadCopy.loadedWithAudio.replace('{n}', String(slides.length))
+          : unloadCopy.loadedFromBuiltin.replace('{n}', String(slides.length))
       );
+      return true;
     } catch (err: any) {
-      setLoadStatus(err?.message || 'Unable to fetch that Surah range.');
+      setLoadStatus(err?.message || unloadCopy.unableToFetch);
+      return false;
     } finally {
       setIsLoadingVerses(false);
     }
+  };
+
+  const handleLoadAndContinue = async () => {
+    cancelSkipHold();
+    const target = pendingTabTarget || 'style';
+    const loaded = await handleLoadFromWebsite();
+    setShowUnloadPrompt(false);
+    setPendingTabTarget(null);
+    if (loaded) {
+      recordTabSwitch();
+      onTabChange(target);
+      contentScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleSkipUnloadPrompt = () => {
+    cancelSkipHold();
+    const target = pendingTabTarget || 'style';
+    setShowUnloadPrompt(false);
+    setPendingTabTarget(null);
+    recordTabSwitch();
+    onTabChange(target);
+    contentScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const startSkipHold = () => {
+    if (isLoadingVerses || skipHoldRafRef.current !== null) return;
+    skipHoldTriggeredRef.current = false;
+    skipHoldStartRef.current = performance.now();
+    setIsHoldingSkip(true);
+
+    const tick = (now: number) => {
+      if (skipHoldStartRef.current === null) return;
+      const elapsed = now - skipHoldStartRef.current;
+      const nextProgress = Math.min(1, elapsed / SKIP_HOLD_MS);
+      setSkipHoldProgress(nextProgress);
+
+      if (nextProgress >= 1) {
+        skipHoldRafRef.current = null;
+        skipHoldStartRef.current = null;
+        if (!skipHoldTriggeredRef.current) {
+          skipHoldTriggeredRef.current = true;
+          setIsHoldingSkip(false);
+          handleSkipUnloadPrompt();
+        }
+        return;
+      }
+      skipHoldRafRef.current = window.requestAnimationFrame(tick);
+    };
+
+    skipHoldRafRef.current = window.requestAnimationFrame(tick);
   };
 
   const handleQuickCollection = async (collectionId: string) => {
@@ -805,7 +928,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       }));
       const slides = await resolveSlidesAudioForReciter(rawSlides, project.audio.reciterId);
       onReplaceSlides(slides, col.title);
-      setLoadStatus(`Loaded ${col.title}.`);
+      setHasUnloadedSelection(false);
+      setLoadStatus(unloadCopy.loadedCollection.replace('{title}', col.title));
     } catch (err: any) {
       setLoadStatus(err?.message || 'Unable to load collection.');
     } finally {
@@ -839,8 +963,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               key={tab.id}
               type="button"
               onClick={() => {
-                recordTabSwitch();
-                onTabChange(tab.id);
+                requestTabChange(tab.id);
               }}
               className={`bayan-squash-press py-2.5 sm:py-3 px-1 sm:px-2 flex flex-col items-center gap-1 text-[11px] sm:text-xs font-medium border-b-2 min-w-0 ${
                 active
@@ -1389,6 +1512,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         setSelectedSurah(num);
                         setFromAyah(1);
                         setToAyah(Math.min(5, meta?.numberOfAyahs || 5));
+                        setHasUnloadedSelection(true);
+                        setLoadStatus(null);
                       }}
                       ariaLabel={t.surahLabel}
                       searchPlaceholder={t.searchSurahPlaceholder}
@@ -1407,6 +1532,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                           if (toAyah < nextFrom) {
                             setToAyah(nextFrom);
                           }
+                          setHasUnloadedSelection(true);
+                          setLoadStatus(null);
                         }}
                         decreaseLabel={t.decreaseLabel}
                         increaseLabel={t.increaseLabel}
@@ -1422,6 +1549,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                           if (fromAyah > nextTo) {
                             setFromAyah(nextTo);
                           }
+                          setHasUnloadedSelection(true);
+                          setLoadStatus(null);
                         }}
                         decreaseLabel={t.decreaseLabel}
                         increaseLabel={t.increaseLabel}
@@ -1449,6 +1578,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       onChange={(val) => {
                         manualTranslationRef.current = true;
                         setTranslationEd(val);
+                        setHasUnloadedSelection(true);
+                        setLoadStatus(null);
                       }}
                       ariaLabel={t.translationLabel}
                       searchPlaceholder={t.translationLabel}
@@ -1508,7 +1639,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                             {col.title}
                           </div>
                           <div className="text-[11px] text-slate-500 dark:text-zinc-400">
-                            {col.surahLabel} · {col.verses.length} slides
+                            {col.surahLabel} · {col.verses.length} {unloadCopy.slidesLabel}
                           </div>
                         </div>
                         <span className="text-[11px] font-medium text-[#B8862D] dark:text-[#D4A853] shrink-0">
@@ -2827,6 +2958,244 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
           </span>
         </button>
       </div>
+
+      {showUnloadPrompt &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          (() => {
+            const isRtl = isRtlLanguage(language);
+            const ayahCount = Math.max(1, toAyah - fromAyah + 1);
+            const ayahRangeLabel =
+              fromAyah === toAyah ? String(fromAyah) : `${fromAyah}–${toAyah}`;
+            const surahDisplay =
+              language === 'ar' ? currentSurahMeta.name : currentSurahMeta.englishName;
+            const reciterOption = reciterOptions.find(
+              (r) => r.value === project.audio.reciterId
+            );
+            const reciterDisplay =
+              language === 'ar'
+                ? reciterOption?.arabicLabel || reciterOption?.label || project.audio.reciterId
+                : reciterOption?.label || project.audio.reciterId;
+            const translationOption = TRANSLATION_EDITIONS.find(
+              (ed) => ed.id === translationEd
+            );
+            const translationDisplay = translationOption?.name || translationEd;
+            const skipTextWhite = skipHoldProgress > 0.42;
+
+            return (
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="unloaded-verses-dialog-title"
+                dir={isRtl ? 'rtl' : 'ltr'}
+                className="bayan-backdrop-in fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm"
+                onClick={(e) => {
+                  if (e.target === e.currentTarget && !isLoadingVerses) {
+                    cancelSkipHold();
+                    setShowUnloadPrompt(false);
+                    setPendingTabTarget(null);
+                  }
+                }}
+              >
+                <div className="bayan-modal-pop w-full max-w-md rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#14171F] p-5 sm:p-6 shadow-2xl space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div className="bayan-icon-pop w-10 h-10 rounded-xl bg-[#C9963B]/15 dark:bg-[#D4A853]/15 border border-[#C9963B]/30 dark:border-[#D4A853]/30 flex items-center justify-center shrink-0">
+                        <BookOpen
+                          className="w-5 h-5 text-[#B8862D] dark:text-[#D4A853]"
+                          aria-hidden="true"
+                        />
+                      </div>
+                      <div
+                        className="bayan-pop-item space-y-1 min-w-0"
+                        style={{ '--pop-delay': '60ms' } as React.CSSProperties}
+                      >
+                        <h3
+                          id="unloaded-verses-dialog-title"
+                          className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug"
+                        >
+                          {unloadCopy.title}
+                        </h3>
+                        <p className="text-xs sm:text-[13px] leading-relaxed text-slate-600 dark:text-zinc-300">
+                          {unloadCopy.body}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isLoadingVerses}
+                      onClick={() => {
+                        cancelSkipHold();
+                        setShowUnloadPrompt(false);
+                        setPendingTabTarget(null);
+                      }}
+                      aria-label={unloadCopy.closeAria}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-50 transition-colors shrink-0"
+                    >
+                      <X className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  {/* Summary Card with Staggered Micro-Animations */}
+                  <div
+                    className="bayan-pop-item rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#0F1219] divide-y divide-slate-200/80 dark:divide-white/8 overflow-hidden text-xs"
+                    style={{ '--pop-delay': '110ms' } as React.CSSProperties}
+                  >
+                    <div
+                      className="bayan-pop-item px-3.5 py-2.5 flex items-center justify-between gap-3"
+                      style={{ '--pop-delay': '140ms' } as React.CSSProperties}
+                    >
+                      <span className="inline-flex items-center gap-2 text-slate-500 dark:text-zinc-400 shrink-0">
+                        <BookOpen className="w-3.5 h-3.5 text-[#B8862D] dark:text-[#D4A853]" aria-hidden="true" />
+                        <span>{unloadCopy.surahLabel}</span>
+                      </span>
+                      <span className="font-semibold text-slate-900 dark:text-white truncate text-end">
+                        {surahDisplay} · {ayahRangeLabel}{' '}
+                        <span className="font-normal text-slate-500 dark:text-zinc-400">
+                          ({ayahCount}{' '}
+                          {ayahCount === 1 ? unloadCopy.ayahSingular : unloadCopy.ayahPlural})
+                        </span>
+                      </span>
+                    </div>
+
+                    <div
+                      className="bayan-pop-item px-3.5 py-2.5 flex items-center justify-between gap-3"
+                      style={{ '--pop-delay': '190ms' } as React.CSSProperties}
+                    >
+                      <span className="inline-flex items-center gap-2 text-slate-500 dark:text-zinc-400 shrink-0">
+                        <Mic className="w-3.5 h-3.5 text-[#B8862D] dark:text-[#D4A853]" aria-hidden="true" />
+                        <span>{unloadCopy.reciterLabel}</span>
+                      </span>
+                      <div className="min-w-0 text-end">
+                        <span className="block font-semibold text-slate-900 dark:text-white truncate">
+                          {reciterDisplay}
+                        </span>
+                        {reciterOption?.badge && (
+                          <span className="block text-[10px] text-slate-500 dark:text-zinc-400 truncate">
+                            {reciterOption.badge}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div
+                      className="bayan-pop-item px-3.5 py-2.5 flex items-center justify-between gap-3"
+                      style={{ '--pop-delay': '240ms' } as React.CSSProperties}
+                    >
+                      <span className="inline-flex items-center gap-2 text-slate-500 dark:text-zinc-400 shrink-0">
+                        <Languages className="w-3.5 h-3.5 text-[#B8862D] dark:text-[#D4A853]" aria-hidden="true" />
+                        <span>{unloadCopy.translationLabel}</span>
+                      </span>
+                      <span className="font-semibold text-slate-900 dark:text-white truncate text-end">
+                        {translationDisplay}
+                        {translationOption?.language && (
+                          <span className="ms-1.5 font-normal uppercase text-[10px] text-slate-500 dark:text-zinc-400">
+                            ({translationOption.language})
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Actions: Long-Press Red Skip + Primary Gold Load */}
+                  <div
+                    className="bayan-pop-item space-y-2 pt-1"
+                    style={{ '--pop-delay': '280ms' } as React.CSSProperties}
+                  >
+                    <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5">
+                      <button
+                        type="button"
+                        disabled={isLoadingVerses}
+                        aria-label={`${unloadCopy.skipBtn} — ${unloadCopy.holdToSkip}`}
+                        onPointerDown={(e) => {
+                          if (e.button !== 0 && e.pointerType === 'mouse') return;
+                          e.currentTarget.setPointerCapture?.(e.pointerId);
+                          startSkipHold();
+                        }}
+                        onPointerUp={cancelSkipHold}
+                        onPointerLeave={cancelSkipHold}
+                        onPointerCancel={cancelSkipHold}
+                        onBlur={cancelSkipHold}
+                        onKeyDown={(e) => {
+                          if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+                            e.preventDefault();
+                            startSkipHold();
+                          }
+                        }}
+                        onKeyUp={(e) => {
+                          if (e.key === ' ' || e.key === 'Enter') {
+                            e.preventDefault();
+                            cancelSkipHold();
+                          }
+                        }}
+                        onContextMenu={(e) => e.preventDefault()}
+                        style={{
+                          transform: isHoldingSkip ? 'scale(0.975)' : undefined,
+                          boxShadow:
+                            skipHoldProgress > 0
+                              ? `0 0 ${Math.round(14 * skipHoldProgress)}px rgba(220, 38, 38, ${(
+                                  0.25 +
+                                  0.35 * skipHoldProgress
+                                ).toFixed(2)})`
+                              : undefined,
+                        }}
+                        className={`relative overflow-hidden select-none touch-none px-4 py-2.5 rounded-lg border text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 transition-[border-color,color,transform,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
+                          isHoldingSkip || skipHoldProgress > 0
+                            ? 'border-red-500 dark:border-red-400 bg-red-50 dark:bg-red-950/50'
+                            : 'border-slate-200 dark:border-white/15 bg-white dark:bg-[#1B202C] hover:border-red-300 dark:hover:border-red-500/50 hover:text-red-700 dark:hover:text-red-300'
+                        } ${
+                          skipTextWhite
+                            ? 'text-white'
+                            : isHoldingSkip
+                            ? 'text-red-700 dark:text-red-200'
+                            : 'text-slate-700 dark:text-zinc-200'
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            transform: `scaleX(${skipHoldProgress})`,
+                            transformOrigin: isRtl ? 'right center' : 'left center',
+                          }}
+                          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-red-700 via-red-600 to-rose-500 will-change-transform"
+                        />
+                        <span className="relative z-10 inline-flex items-center gap-1.5">
+                          <AlertTriangle
+                            className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                              isHoldingSkip ? 'scale-110' : 'opacity-70'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {isHoldingSkip ? unloadCopy.keepHolding : unloadCopy.holdToSkip}
+                          </span>
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={isLoadingVerses}
+                        onClick={() => void handleLoadAndContinue()}
+                        className="bayan-cta-anticipation px-4 py-2.5 rounded-lg bg-[#C9963B] hover:bg-[#B5832E] dark:bg-[#D4A853] dark:hover:bg-[#E0B96B] disabled:opacity-60 text-xs font-semibold text-white dark:text-[#0D0F14] inline-flex items-center justify-center gap-2 shadow-sm transition-colors"
+                      >
+                        {isLoadingVerses ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                        )}
+                        <span>{isLoadingVerses ? unloadCopy.loading : unloadCopy.loadAndContinue}</span>
+                      </button>
+                    </div>
+                    <p className="text-[10px] text-center sm:text-end text-slate-400 dark:text-zinc-500">
+                      {unloadCopy.skipHoldHint}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            );
+          })(),
+          document.body
+        )}
     </aside>
   );
 };

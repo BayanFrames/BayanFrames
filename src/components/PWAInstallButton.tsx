@@ -112,11 +112,11 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         aria-labelledby="pwa-shortcut-title"
         dir={isRtl ? 'rtl' : 'ltr'}
         onClick={() => setGuideOpen(false)}
-        className="fixed inset-0 z-[140] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+        className="bayan-backdrop-in fixed inset-0 z-[140] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#14171F] p-6 text-slate-900 dark:text-zinc-100 shadow-2xl space-y-5"
+          className="bayan-modal-pop w-full max-w-md rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#14171F] p-6 text-slate-900 dark:text-zinc-100 shadow-2xl space-y-5"
         >
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">

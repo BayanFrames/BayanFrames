@@ -134,6 +134,37 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   );
 };
 
+const BAYAN_TOKENS = [
+  'Bayan',
+  'بيان',
+  'بیان',
+  'بەیان',
+  'বায়ান',
+  'बयान',
+  'ബയാൻ',
+  'பயான்',
+  'ބަޔާން',
+];
+
+export function renderGoldBayanWordmark(brandName: string): React.ReactNode {
+  for (const token of BAYAN_TOKENS) {
+    const idx = brandName.indexOf(token);
+    if (idx !== -1) {
+      const before = brandName.slice(0, idx);
+      const match = brandName.slice(idx, idx + token.length);
+      const after = brandName.slice(idx + token.length);
+      return (
+        <>
+          {before}
+          <span className="text-[#9A6B16] dark:text-[#E5C170]">{match}</span>
+          {after}
+        </>
+      );
+    }
+  }
+  return brandName;
+}
+
 interface AnimatedBrandLockupProps {
   brandName: string;
   enteredViaCurtain?: boolean;
@@ -165,7 +196,9 @@ export const AnimatedBrandLockup: React.FC<AnimatedBrandLockupProps> = ({
         />
       </span>
       <span className="inline-flex items-center overflow-hidden ps-2.5 py-1 -my-1 pe-1 -me-1 relative z-0">
-        <span className={`bayan-brand-reveal inline-block ${textClassName}`}>{brandName}</span>
+        <span className={`bayan-brand-reveal inline-block ${textClassName}`}>
+          {renderGoldBayanWordmark(brandName)}
+        </span>
       </span>
     </span>
   );
