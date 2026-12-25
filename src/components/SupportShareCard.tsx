@@ -16,14 +16,14 @@ const PUBLIC_STUDIO_URL = 'https://bayanframes.vercel.app/';
 
 const SUPPORT_SHARE_COPY: Record<string, SupportShareCopy> = {
   ar: {
-    title: 'لدعمنا، شارك بيان فريمز حول العالم',
-    body: 'ساهم في نشر القرآن الكريم حول العالم بمشاركة بيان فريمز مع أهلك وأصدقائك ومعلميك وصنّاع المحتوى، ولا تنسنا من صالح دعائك.',
+    title: 'لدعمنا، شارك فريمز بيان حول العالم',
+    body: 'ساهم في نشر القرآن الكريم حول العالم بمشاركة فريمز بيان مع أهلك وأصدقائك ومعلميك وصنّاع المحتوى، ولا تنسنا من صالح دعائك.',
     shareBtn: 'مشاركة الاستوديو',
     whatsappBtn: 'واتساب',
     copyBtn: 'نسخ الرابط',
     copiedBtn: 'تم النسخ',
     shareMessage:
-      'استوديو بيان فريمز — أنشئ فيديوهات تلاوات قرآنية مجانية وبدون علامة مائية بالرسم العثماني و293 قارئاً متزامناً:',
+      'استوديو فريمز بيان — أنشئ فيديوهات تلاوات قرآنية مجانية بالرسم العثماني و293 قارئاً متزامناً:',
   },
   en: {
     title: 'Support Us — Share BayanFrames Worldwide',
@@ -33,7 +33,7 @@ const SUPPORT_SHARE_COPY: Record<string, SupportShareCopy> = {
     copyBtn: 'Copy Link',
     copiedBtn: 'Copied',
     shareMessage:
-      'BayanFrames — Free Quran video & recitation studio with zero watermarks, Uthmani script, and 293 synced reciters:',
+      'BayanFrames — Free Quran video & recitation studio with Uthmani script and 293 synced reciters:',
   },
   fr: {
     title: 'Soutenez-nous — Partagez BayanFrames dans le monde',
@@ -43,7 +43,7 @@ const SUPPORT_SHARE_COPY: Record<string, SupportShareCopy> = {
     copyBtn: 'Copier le lien',
     copiedBtn: 'Copié',
     shareMessage:
-      'BayanFrames — Studio vidéo Coran gratuit sans filigrane, calligraphie Uthmani et 293 récitateurs synchronisés :',
+      'BayanFrames — Studio vidéo Coran gratuit, calligraphie Uthmani et 293 récitateurs synchronisés :',
   },
   es: {
     title: 'Apóyanos — Comparte BayanFrames por el mundo',
@@ -53,7 +53,7 @@ const SUPPORT_SHARE_COPY: Record<string, SupportShareCopy> = {
     copyBtn: 'Copiar enlace',
     copiedBtn: 'Copiado',
     shareMessage:
-      'BayanFrames — Estudio gratuito de videos del Corán sin marcas de agua y con 293 recitadores sincronizados:',
+      'BayanFrames — Estudio gratuito de videos del Corán con 293 recitadores sincronizados:',
   },
   de: {
     title: 'Unterstütze uns — Teile BayanFrames weltweit',
@@ -63,7 +63,7 @@ const SUPPORT_SHARE_COPY: Record<string, SupportShareCopy> = {
     copyBtn: 'Link kopieren',
     copiedBtn: 'Kopiert',
     shareMessage:
-      'BayanFrames — Kostenloses Koran-Video-Studio ohne Wasserzeichen mit 293 synchronisierten Rezitatoren:',
+      'BayanFrames — Kostenloses Koran-Video-Studio mit 293 synchronisierten Rezitatoren:',
   },
   tr: {
     title: 'Bize Destek Olun — BayanFrames’i Dünyaya Yayın',
@@ -73,7 +73,7 @@ const SUPPORT_SHARE_COPY: Record<string, SupportShareCopy> = {
     copyBtn: 'Bağlantıyı Kopyala',
     copiedBtn: 'Kopyalandı',
     shareMessage:
-      'BayanFrames — Filigransız ve ücretsiz Kur’an video ve tilavet stüdyosu, 293 senkronize kari:',
+      'BayanFrames — Ücretsiz Kur’an video ve tilavet stüdyosu, 293 senkronize kari:',
   },
   id: {
     title: 'Dukung Kami — Bagikan BayanFrames ke Seluruh Dunia',
@@ -83,7 +83,7 @@ const SUPPORT_SHARE_COPY: Record<string, SupportShareCopy> = {
     copyBtn: 'Salin Tautan',
     copiedBtn: 'Tersalin',
     shareMessage:
-      'BayanFrames — Studio video Al-Qur’an gratis tanpa watermark dengan khat Utsmani dan 293 qari tersinkron:',
+      'BayanFrames — Studio video Al-Qur’an gratis dengan khat Utsmani dan 293 qari tersinkron:',
   },
   ms: {
     title: 'Sokong Kami — Kongsi BayanFrames ke Seluruh Dunia',
@@ -93,7 +93,7 @@ const SUPPORT_SHARE_COPY: Record<string, SupportShareCopy> = {
     copyBtn: 'Salin Pautan',
     copiedBtn: 'Disalin',
     shareMessage:
-      'BayanFrames — Studio video Al-Quran percuma tanpa tera air dengan khat Uthmani dan 293 qari:',
+      'BayanFrames — Studio video Al-Quran percuma dengan khat Uthmani dan 293 qari:',
   },
   ur: {
     title: 'ہماری مدد کریں — بیان فریمز دنیا بھر میں شیئر کریں',
@@ -103,7 +103,7 @@ const SUPPORT_SHARE_COPY: Record<string, SupportShareCopy> = {
     copyBtn: 'لنک کاپی کریں',
     copiedBtn: 'کاپی ہو گیا',
     shareMessage:
-      'بیان فریمز — بغیر واٹر مارک مفت قرآن ویڈیو اسٹوڈیو اور 293 ہم آہنگ قراء:',
+      'بیان فریمز — مفت قرآن ویڈیو اسٹوڈیو اور 293 ہم آہنگ قراء:',
   },
   ru: {
     title: 'Поддержите нас — делитесь BayanFrames по всему миру',
@@ -113,7 +113,7 @@ const SUPPORT_SHARE_COPY: Record<string, SupportShareCopy> = {
     copyBtn: 'Копировать ссылку',
     copiedBtn: 'Скопировано',
     shareMessage:
-      'BayanFrames — бесплатная студия видео Корана без водяных знаков и 293 синхронизированных чтецов:',
+      'BayanFrames — бесплатная студия видео Корана и 293 синхронизированных чтецов:',
   },
 };
 

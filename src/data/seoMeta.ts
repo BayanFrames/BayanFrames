@@ -34,7 +34,7 @@ const EN_ROUTE_META: Record<RouteKey, RouteSeoMeta> = {
     canonicalPath: '/studio',
     title: 'Quran Video Studio & Verse Editor | BayanFrames',
     description:
-      'Design Quran videos with 114 surahs, 16+ Arabic fonts, calm nature backgrounds, and instant watermark-free multi-format export.',
+      'Design Quran videos with 114 surahs, 16+ Arabic fonts, calm nature backgrounds, and instant multi-format export.',
     ogType: 'website',
     robots: 'index, follow',
   },
@@ -82,7 +82,7 @@ const EN_ROUTE_META: Record<RouteKey, RouteSeoMeta> = {
     canonicalPath: '/refund',
     title: '100% Free Access & Sadaqah Policy | BayanFrames',
     description:
-      'BayanFrames is 100% free with zero subscriptions, paywalls, or watermarks—built as an ongoing educational resource for Muslims worldwide.',
+      'BayanFrames is 100% free with zero subscriptions or paywalls—built as an ongoing educational resource for Muslims worldwide.',
     ogType: 'website',
     robots: 'index, follow',
   },
@@ -99,14 +99,14 @@ const LOCALIZED_HOME_STUDIO_OVERRIDES: Partial<
 > = {
   ar: {
     home: {
-      title: 'بيان فريمز — استوديو فيديوهات القرآن وتلاواته مجاناً',
+      title: 'فريمز بيان — استوديو فيديوهات القرآن وتلاواته مجاناً',
       description:
-        'أنشئ فيديوهات تلاوات قرآنية مجانية بمقاسات ريلز ويوتيوب 9:16 و1:1 و16:9 بالرسم العثماني و105 ترجمات و293 قارئاً متزامناً بدون علامة مائية.',
+        'أنشئ فيديوهات تلاوات قرآنية مجانية بمقاسات ريلز ويوتيوب 9:16 و1:1 و16:9 بالرسم العثماني و105 ترجمات و293 قارئاً متزامناً.',
     },
     studio: {
-      title: 'استوديو تصميم الآيات وفيديوهات القرآن | بيان فريمز',
+      title: 'استوديو تصميم الآيات وفيديوهات القرآن | فريمز بيان',
       description:
-        'صمّم فيديوهات القرآن الكريم لجميع الـ 114 سورة بأكثر من 16 خطاً عربياً وخلفيات طبيعية هادئة وتصدير فوري مجاني دون علامة مائية.',
+        'صمّم فيديوهات القرآن الكريم لجميع الـ 114 سورة بأكثر من 16 خطاً عربياً وخلفيات طبيعية هادئة وتصدير فوري مجاني.',
     },
   },
   fr: {
@@ -118,19 +118,19 @@ const LOCALIZED_HOME_STUDIO_OVERRIDES: Partial<
     studio: {
       title: 'Studio Vidéo Coranique & Éditeur | BayanFrames',
       description:
-        'Concevez des vidéos du Coran avec 114 sourates, 16+ polices arabes, fonds naturels apaisants et export multi-format sans filigrane.',
+        'Concevez des vidéos du Coran avec 114 sourates, 16+ polices arabes, fonds naturels apaisants et export multi-format.',
     },
   },
   es: {
     home: {
       title: 'BayanFrames — Estudio Gratis de Video y Recitación del Corán',
       description:
-        'Crea videos gratuitos del Corán en formatos 9:16, 1:1 y 16:9 con caligrafía utmaní, 105 ediciones y recitadores sincronizados sin marca de agua.',
+        'Crea videos gratuitos del Corán en formatos 9:16, 1:1 y 16:9 con caligrafía utmaní, 105 ediciones y recitadores sincronizados.',
     },
     studio: {
       title: 'Estudio de Video Coránico y Editor | BayanFrames',
       description:
-        'Diseña videos del Corán con las 114 suras, más de 16 fuentes árabes, paisajes naturales y exportación rápida sin marca de agua.',
+        'Diseña videos del Corán con las 114 suras, más de 16 fuentes árabes, paisajes naturales y exportación rápida.',
     },
   },
   id: {
@@ -142,26 +142,26 @@ const LOCALIZED_HOME_STUDIO_OVERRIDES: Partial<
     studio: {
       title: 'Studio Video Al-Qur’an & Editor Ayat | BayanFrames',
       description:
-        'Rancang video Al-Qur’an dengan 114 surah, 16+ font Arab, latar alam tenang, dan ekspor langsung tanpa watermark.',
+        'Rancang video Al-Qur’an dengan 114 surah, 16+ font Arab, latar alam tenang, dan ekspor langsung.',
     },
   },
   tr: {
     home: {
       title: 'BayanFrames — Ücretsiz Kur’an Video ve Tilavet Stüdyosu',
       description:
-        'Osmanlı hattı, 105 meal ve senkronize karilerle 9:16 Reels, 1:1 ve 16:9 YouTube formatlarında ücretsiz ve filigransız Kur’an videoları oluşturun.',
+        'Osmanlı hattı, 105 meal ve senkronize karilerle 9:16 Reels, 1:1 ve 16:9 YouTube formatlarında ücretsiz Kur’an videoları oluşturun.',
     },
     studio: {
       title: 'Kur’an Video Stüdyosu ve Ayet Editörü | BayanFrames',
       description:
-        '114 sure, 16+ Arapça hat yazı tipi, huzurlu doğa sahneleri ve anında filigransız çoklu format dışa aktarım ile Kur’an videoları hazırlayın.',
+        '114 sure, 16+ Arapça hat yazı tipi, huzurlu doğa sahneleri ve anında çoklu format dışa aktarım ile Kur’an videoları hazırlayın.',
     },
   },
   ur: {
     home: {
       title: 'بیان فریمز — مفت قرآن ویڈیو اور تلاوت اسٹوڈیو',
       description:
-        'رسم عثمانی، 105 تراجم و تفاسیر اور ہم آہنگ قراء کے ساتھ 9:16، 1:1 اور 16:9 فارمیٹس میں بغیر واٹر مارک کے مفت قرآنی ویڈیوز بنائیں۔',
+        'رسم عثمانی، 105 تراجم و تفاسیر اور ہم آہنگ قراء کے ساتھ 9:16، 1:1 اور 16:9 فارمیٹس میں مفت قرآنی ویڈیوز بنائیں۔',
     },
     studio: {
       title: 'قرآن ویڈیو اسٹوڈیو اور آیت ایڈیٹر | بیان فریمز',

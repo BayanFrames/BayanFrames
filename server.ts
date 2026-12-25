@@ -3720,9 +3720,21 @@ async function startServer() {
     const meta = getRouteSeoMeta(req.path, safeLang);
     const origin = resolvePublicOrigin(req);
     const canonicalUrl = `${origin}${meta.canonicalPath}`;
-    const ogImageUrl = `${origin}/og-image.jpg?v=4`;
+    const ogImageUrl = `${origin}/og-image.jpg?v=5`;
     const safeTitle = escapeHtmlText(meta.title);
     const safeDesc = escapeHtmlText(meta.description);
+    const hasExplicitNonArLang =
+      (typeof req.query?.l === "string" || typeof req.query?.lang === "string") &&
+      safeLang !== "ar";
+    const isDefaultHomeSocialCard = meta.canonicalPath === "/" && !hasExplicitNonArLang;
+    const socialTitle = isDefaultHomeSocialCard
+      ? escapeHtmlText("فريمز بيان | BayanFrames — استوديو فيديوهات القرآن | Free Quran Video Studio")
+      : safeTitle;
+    const socialDesc = isDefaultHomeSocialCard
+      ? escapeHtmlText(
+          "أنشئ فيديوهات تلاوات قرآنية مجانية بالرسم العثماني و293 قارئاً متزامناً · Create free Quran recitation videos in 9:16, 1:1 & 16:9 with Uthmani script & 293 synced reciters."
+        )
+      : safeDesc;
     const safeCanonical = escapeHtmlText(canonicalUrl);
     const safeOgImage = escapeHtmlText(ogImageUrl);
     const safeRobots = escapeHtmlText(meta.robots);
@@ -3748,11 +3760,11 @@ async function startServer() {
       )
       .replace(
         /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
-        `<meta property="og:title" content="${safeTitle}" />`
+        `<meta property="og:title" content="${socialTitle}" />`
       )
       .replace(
         /<meta\s+property="og:description"[\s\S]*?content="[^"]*"[\s\S]*?\/?>/i,
-        `<meta property="og:description" content="${safeDesc}" />`
+        `<meta property="og:description" content="${socialDesc}" />`
       )
       .replace(
         /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
@@ -3760,11 +3772,11 @@ async function startServer() {
       )
       .replace(
         /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
-        `<meta name="twitter:title" content="${safeTitle}" />`
+        `<meta name="twitter:title" content="${socialTitle}" />`
       )
       .replace(
         /<meta\s+name="twitter:description"[\s\S]*?content="[^"]*"[\s\S]*?\/?>/i,
-        `<meta name="twitter:description" content="${safeDesc}" />`
+        `<meta name="twitter:description" content="${socialDesc}" />`
       )
       .replace(
         /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
