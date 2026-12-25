@@ -46,7 +46,29 @@ function isChunkLoadFailure(err: unknown): boolean {
 }
 
 if (typeof window !== 'undefined') {
-  registerSW({ immediate: true });
+  const hadController = Boolean(navigator.serviceWorker?.controller);
+  let hasReloadedForUpdate = false;
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || hasReloadedForUpdate) return;
+      hasReloadedForUpdate = true;
+      window.location.reload();
+    });
+  }
+
+  registerSW({
+    immediate: true,
+    onRegisteredSW(_swUrl, registration) {
+      if (!registration) return;
+      void registration.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          void registration.update().catch(() => {});
+        }
+      });
+    },
+  });
 
   // Auto-reload on stale chunk preload failures (e.g., right after a new Vercel deployment)
   window.addEventListener('vite:preloadError', (event) => {
