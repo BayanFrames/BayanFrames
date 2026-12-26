@@ -5,7 +5,7 @@ import { AppLanguage, AppTheme, getTranslations, isRtlLanguage } from '../data/i
 import { getHomeCopy } from '../data/homeI18n';
 import { INCLUDED_PHOTOS, INCLUDED_VIDEOS, STUDIO_PRESETS } from '../data/backgrounds';
 import { AuthUser } from '../services/authClient';
-import { AnimatedBrandLockup, BrandLogo } from './BrandLogo';
+import { AnimatedBrandLockup } from './BrandLogo';
 import { TiltSurface } from './MotionPrimitives';
 import { LoadedImage, LoadingMediaOverlay } from './MediaThumbLoader';
 import { UserNavControls } from './UserNavControls';
@@ -13,6 +13,7 @@ import { LanguagePicker } from './LanguagePicker';
 import { AnimatedBurgerIcon } from './AnimatedBurgerIcon';
 import { PWAInstallButton } from './PWAInstallButton';
 import { DailyAyahCard } from './DailyAyahCard';
+import { BayanFooter } from './BayanFooter';
 
 interface HomePageProps {
   language: AppLanguage;
@@ -762,105 +763,19 @@ export const HomePage: React.FC<HomePageProps> = ({
         </section>
       </main>
 
-      {/* Quiet Footer with Language & Theme Switches */}
-      <footer className="border-t border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D0F14] py-8">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <BrandLogo className="w-7 h-7" alt={t.brandName} />
-            <div className="text-xs text-slate-500 dark:text-zinc-400">
-              <span className="font-semibold text-slate-900 dark:text-white">
-                {t.brandName}
-              </span>
-              <span className="mx-2" aria-hidden="true">
-                ·
-              </span>
-              <span>{c.footerNote}</span>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <LanguagePicker
-              value={language}
-              onChange={onChangeLanguage}
-              ariaLabel={t.languageLabel}
-              variant="compact"
-              align="end"
-            />
-
-            <button
-              type="button"
-              onClick={() => onChangeTheme(theme === 'dark' ? 'light' : 'dark')}
-              aria-label={theme === 'dark' ? c.themeToggleLight : c.themeToggleDark}
-              className="bayan-squash-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-white/10 bg-[#F4F5F7] dark:bg-[#14171F] text-slate-700 dark:text-zinc-200 hover:border-[#B8862D] dark:hover:border-[#D4A853] whitespace-nowrap shrink-0"
-            >
-              {theme === 'dark' ? (
-                <Sun className="w-3.5 h-3.5" aria-hidden="true" />
-              ) : (
-                <Moon className="w-3.5 h-3.5" aria-hidden="true" />
-              )}
-              <span>{theme === 'dark' ? c.themeToggleLight : c.themeToggleDark}</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 mt-6 pt-5 border-t border-slate-200/80 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-zinc-400">
-          <span className="font-medium text-slate-700 dark:text-zinc-300">{t.creditsHeading}</span>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span>{t.creditsQuranSource}</span>
-            <span aria-hidden="true" className="hidden sm:inline">·</span>
-            <span>{t.creditsAudioSource}</span>
-          </div>
-        </div>
-
-        <nav
-          aria-label="Legal and Compliance Navigation"
-          className="max-w-[1200px] mx-auto px-4 sm:px-6 mt-4 pt-4 border-t border-slate-200/60 dark:border-white/5 flex flex-col md:flex-row md:items-center justify-between gap-3 text-[11px] text-slate-600 dark:text-zinc-400"
-        >
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-            {onOpenLegal && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => onOpenLegal('privacy')}
-                  className="font-medium hover:text-[#8C6114] dark:hover:text-[#D4A853] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9963B] rounded"
-                >
-                  {t.legalPrivacy}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenLegal('terms')}
-                  className="font-medium hover:text-[#8C6114] dark:hover:text-[#D4A853] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9963B] rounded"
-                >
-                  {t.legalTerms}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenLegal('cookies')}
-                  className="font-medium hover:text-[#8C6114] dark:hover:text-[#D4A853] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9963B] rounded"
-                >
-                  {t.legalCookies}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenLegal('refund')}
-                  className="font-medium hover:text-[#8C6114] dark:hover:text-[#D4A853] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9963B] rounded"
-                >
-                  {t.legalRefund}
-                </button>
-              </>
-            )}
-            {onOpenCookiePrefs && (
-              <button
-                type="button"
-                onClick={onOpenCookiePrefs}
-                className="font-medium hover:text-[#8C6114] dark:hover:text-[#D4A853] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9963B] rounded"
-              >
-                {t.cookiePrefsBtn}
-              </button>
-            )}
-          </div>
-        </nav>
-      </footer>
+      <BayanFooter
+        language={language}
+        onChangeLanguage={onChangeLanguage}
+        theme={theme}
+        onChangeTheme={onChangeTheme}
+        copiedShareLink={copiedShareLink}
+        onShareWorldwide={handleShareWorldwide}
+        onEnterStudio={onEnterStudio}
+        onOpenLegal={onOpenLegal}
+        onOpenCookiePrefs={onOpenCookiePrefs}
+        t={t}
+        c={c}
+      />
     </div>
   );
 };

@@ -17,7 +17,7 @@ export const LanguagePicker: React.FC<LanguagePickerProps> = ({
   value,
   onChange,
   ariaLabel = 'Language selector',
-  searchPlaceholder = 'Search 36 languages...',
+  searchPlaceholder = 'Search languages...',
   variant = 'panel',
   compactCodeOnSmall = false,
   align = 'end',
