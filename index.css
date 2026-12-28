@@ -686,7 +686,11 @@ input[type="range"] {
 }
 
 .bayan-footer-wordmark {
-  text-shadow: 0 10px 40px rgba(32, 20, 4, 0.32);
+  text-shadow: 0 8px 32px rgba(255, 245, 218, 0.55);
+}
+
+.dark .bayan-footer-wordmark {
+  text-shadow: 0 10px 40px rgba(13, 19, 33, 0.52);
 }
 
 /* Hide default number input spinners for custom modern steppers */

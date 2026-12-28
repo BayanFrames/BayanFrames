@@ -56,7 +56,7 @@ import {
   formatSlideReferenceLabel,
   resolveSlidesAudioForReciter,
 } from '../data/quranLibrary';
-import { AppLanguage, Translations, getLanguageMeta, isRtlLanguage } from '../data/i18n';
+import { AppLanguage, Translations, isRtlLanguage } from '../data/i18n';
 import { getUnloadedVersesCopy } from '../data/unloadedVersesI18n';
 import { resolveCitationFontSpec } from '../services/canvasRenderer';
 import { ScrollFadeSelect, ScrollFadeSelectOption } from './ScrollFadeSelect';
@@ -404,16 +404,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   const audioInputRef = useRef<HTMLInputElement | null>(null);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
 
-  const resolveDefaultEdition = (lang: AppLanguage) => {
-    const candidate = getLanguageMeta(lang).defaultQuranEditionId;
-    return TRANSLATION_EDITIONS.some((ed) => ed.id === candidate) ? candidate : 'en.sahih';
-  };
   const [quranSubMode, setQuranSubMode] = useState<'website' | 'custom'>('website');
   const [selectedSurah, setSelectedSurah] = useState(1);
   const [fromAyah, setFromAyah] = useState(1);
   const [toAyah, setToAyah] = useState(7);
-  const manualTranslationRef = useRef(false);
-  const [translationEd, setTranslationEd] = useState(() => resolveDefaultEdition(language));
+  const [translationEd, setTranslationEd] = useState('en.sahih');
   const [isLoadingVerses, setIsLoadingVerses] = useState(false);
   const [loadStatus, setLoadStatus] = useState<string | null>(null);
   const [hasUnloadedSelection, setHasUnloadedSelection] = useState(false);
@@ -438,11 +433,6 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   const [activatingDesignId, setActivatingDesignId] = useState<string | null>(null);
   const designAnimTimerRef = useRef<number | null>(null);
   const contentScrollRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (!manualTranslationRef.current) {
-      setTranslationEd(resolveDefaultEdition(language));
-    }
-  }, [language]);
   useEffect(() => {
     if (activeTab !== 'visual') return;
     preloadPosterBatch(INCLUDED_VIDEOS.map((v) => v.poster), 8);
@@ -1576,7 +1566,6 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       value={translationEd}
                       options={translationOptions}
                       onChange={(val) => {
-                        manualTranslationRef.current = true;
                         setTranslationEd(val);
                         setHasUnloadedSelection(true);
                         setLoadStatus(null);

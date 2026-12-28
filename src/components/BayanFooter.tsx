@@ -361,47 +361,85 @@ export const BayanFooter: React.FC<BayanFooterProps> = ({
           '--fy2': '92%',
         } as React.CSSProperties
       }
-      className="relative w-full overflow-x-clip overflow-y-hidden border-t border-white/10 bg-[#07080B] text-zinc-100"
+      className="relative w-full overflow-x-clip overflow-y-hidden border-t border-slate-200 dark:border-[#4F72A8]/20 bg-[#F4F5F7] dark:bg-[#101829] text-slate-900 dark:text-zinc-100"
     >
-      {/* Layer 1: Deep obsidian-to-gold ambient base wash rising softly from the bottom */}
+      {/* Layer 1 (Light): Seamless light slate-to-champagne-gold horizon with a subtle cool blue mid-tint */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
+        className="pointer-events-none absolute inset-0 dark:hidden"
         style={{
           background:
-            'linear-gradient(to top, rgba(168, 118, 28, 0.9) 0%, rgba(201, 150, 59, 0.62) 19%, rgba(128, 86, 19, 0.28) 42%, rgba(7, 8, 11, 0.96) 74%, #07080B 100%)',
+            'linear-gradient(to top, rgba(198, 146, 48, 0.72) 0%, rgba(226, 184, 98, 0.48) 20%, rgba(212, 224, 242, 0.46) 48%, rgba(235, 240, 248, 0.9) 76%, #F4F5F7 100%)',
+        }}
+      />
+      {/* Layer 1 (Dark): Sleek dark midnight blue-to-gold ambient base wash rising softly from the bottom */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 hidden dark:block"
+        style={{
+          background:
+            'linear-gradient(to top, rgba(168, 118, 28, 0.84) 0%, rgba(196, 146, 54, 0.48) 18%, rgba(20, 34, 62, 0.68) 44%, rgba(16, 24, 41, 0.95) 72%, #0D1321 100%)',
         }}
       />
 
-      {/* Layer 2: Soft breathing ambient gold glow (idle / mobile fallback) */}
+      {/* Layer 2 (Light): Soft breathing ambient champagne glow (idle / mobile fallback) */}
       <div
         aria-hidden="true"
-        className="bayan-footer-ambient pointer-events-none absolute inset-x-[-10%] bottom-[-18%] h-[68%]"
+        className="bayan-footer-ambient pointer-events-none absolute inset-x-[-10%] bottom-[-18%] h-[68%] dark:hidden"
         style={{
           background:
-            'radial-gradient(ellipse 68% 58% at 50% 88%, rgba(235, 196, 108, 0.56) 0%, rgba(184, 130, 34, 0.26) 44%, transparent 74%)',
+            'radial-gradient(ellipse 68% 58% at 50% 88%, rgba(214, 162, 62, 0.52) 0%, rgba(235, 198, 118, 0.28) 44%, transparent 74%)',
+        }}
+      />
+      {/* Layer 2 (Dark): Soft breathing ambient gold glow over dark midnight blue */}
+      <div
+        aria-hidden="true"
+        className="bayan-footer-ambient pointer-events-none absolute inset-x-[-10%] bottom-[-18%] h-[68%] hidden dark:block"
+        style={{
+          background:
+            'radial-gradient(ellipse 68% 58% at 50% 88%, rgba(235, 196, 108, 0.5) 0%, rgba(184, 130, 34, 0.23) 44%, transparent 74%)',
         }}
       />
 
-      {/* Layer 3: Cursor-tracking radiant gold & champagne spotlight */}
+      {/* Layer 3 (Light): Cursor-tracking radiant champagne & warm gold spotlight */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+        className="pointer-events-none absolute inset-0 transition-opacity duration-300 dark:hidden"
         style={{
           background: [
-            'radial-gradient(circle 42vw at var(--fx) var(--fy), rgba(248, 224, 152, 0.58) 0%, rgba(212, 162, 68, 0.34) 30%, rgba(138, 92, 18, 0.14) 56%, transparent 76%)',
-            'radial-gradient(circle 34vw at var(--fx2) var(--fy2), rgba(196, 138, 36, 0.42) 0%, rgba(120, 78, 16, 0.16) 48%, transparent 72%)',
+            'radial-gradient(circle 42vw at var(--fx) var(--fy), rgba(255, 239, 190, 0.82) 0%, rgba(216, 168, 72, 0.44) 30%, rgba(194, 142, 46, 0.14) 56%, transparent 76%)',
+            'radial-gradient(circle 34vw at var(--fx2) var(--fy2), rgba(212, 162, 68, 0.36) 0%, rgba(186, 134, 38, 0.12) 48%, transparent 72%)',
+          ].join(', '),
+        }}
+      />
+      {/* Layer 3 (Dark): Cursor-tracking radiant gold & champagne spotlight */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 transition-opacity duration-300 hidden dark:block"
+        style={{
+          background: [
+            'radial-gradient(circle 42vw at var(--fx) var(--fy), rgba(248, 224, 152, 0.54) 0%, rgba(212, 162, 68, 0.3) 30%, rgba(26, 46, 82, 0.18) 56%, transparent 76%)',
+            'radial-gradient(circle 34vw at var(--fx2) var(--fy2), rgba(196, 138, 36, 0.38) 0%, rgba(18, 32, 58, 0.2) 48%, transparent 72%)',
           ].join(', '),
         }}
       />
 
-      {/* Layer 4: Subtle dark top veil ensuring razor-sharp WCAG contrast on upper 3 columns */}
+      {/* Layer 4 (Light): Subtle top veil ensuring razor-sharp WCAG contrast on upper 3 columns */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[56%]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[56%] dark:hidden"
         style={{
           background:
-            'linear-gradient(to bottom, #07080B 0%, rgba(7, 8, 11, 0.88) 45%, transparent 100%)',
+            'linear-gradient(to bottom, #F4F5F7 0%, rgba(235, 240, 248, 0.88) 46%, transparent 100%)',
+        }}
+      />
+      {/* Layer 4 (Dark): Sleek midnight blue top veil ensuring razor-sharp WCAG contrast on upper 3 columns */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[56%] hidden dark:block"
+        style={{
+          background:
+            'linear-gradient(to bottom, #0D1321 0%, rgba(16, 24, 41, 0.92) 46%, transparent 100%)',
         }}
       />
 
@@ -411,15 +449,15 @@ export const BayanFooter: React.FC<BayanFooterProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10 lg:gap-12 pb-12">
           {/* Column 1: Navigation */}
           <div className="space-y-3.5">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
               {micro.navHeading}
             </h3>
-            <ul className="space-y-2.5 text-sm font-medium text-zinc-200">
+            <ul className="space-y-2.5 text-sm font-medium text-slate-700 dark:text-zinc-200">
               {navLinks.map((link) => (
                 <li key={link.href}>
                   <a
                     href={link.href}
-                    className="inline-flex items-center gap-1.5 hover:text-[#F0CF7E] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C170] rounded"
+                    className="inline-flex items-center gap-1.5 hover:text-[#8C6114] dark:hover:text-[#F0CF7E] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8862D] dark:focus-visible:ring-[#E5C170] rounded"
                   >
                     {link.label}
                   </a>
@@ -429,7 +467,7 @@ export const BayanFooter: React.FC<BayanFooterProps> = ({
                 <button
                   type="button"
                   onClick={() => onEnterStudio('studio')}
-                  className="inline-flex items-center gap-1.5 text-[#E5C170] hover:text-[#F5DC9B] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C170] rounded"
+                  className="inline-flex items-center gap-1.5 text-[#9A6B16] hover:text-[#7A530E] dark:text-[#E5C170] dark:hover:text-[#F5DC9B] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8862D] dark:focus-visible:ring-[#E5C170] rounded"
                 >
                   <span>{micro.openStudio}</span>
                   <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -440,23 +478,23 @@ export const BayanFooter: React.FC<BayanFooterProps> = ({
 
           {/* Column 2: Brand & Contact */}
           <div className="space-y-3.5">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
               {micro.contactHeading}
             </h3>
             <div className="space-y-2">
               <div className="inline-flex items-center gap-2.5">
-                <BrandLogo variant="light" className="w-6 h-6" alt={t.brandName} />
-                <span className="text-sm font-bold tracking-tight text-white">
+                <BrandLogo variant="auto" className="w-6 h-6" alt={t.brandName} />
+                <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
                   {renderGoldBayanWordmark(t.brandName)}
                 </span>
               </div>
               <a
                 href={`mailto:${SUGGESTIONS_EMAIL}`}
-                className="block text-sm font-medium text-zinc-200 hover:text-[#F0CF7E] transition-colors break-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C170] rounded"
+                className="block text-sm font-medium text-slate-700 hover:text-[#8C6114] dark:text-zinc-200 dark:hover:text-[#F0CF7E] transition-colors break-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8862D] dark:focus-visible:ring-[#E5C170] rounded"
               >
                 {SUGGESTIONS_EMAIL}
               </a>
-              <p className="text-xs leading-relaxed text-zinc-400 max-w-xs">
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-zinc-400 max-w-xs">
                 {c.footerNote}
               </p>
             </div>
@@ -464,7 +502,7 @@ export const BayanFooter: React.FC<BayanFooterProps> = ({
 
           {/* Column 3: Connect Icon Squares + Language & Theme Controls */}
           <div className="space-y-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
               {micro.connectHeading}
             </h3>
             <div className="flex flex-wrap items-center gap-2.5">
@@ -473,10 +511,10 @@ export const BayanFooter: React.FC<BayanFooterProps> = ({
                 onClick={onShareWorldwide}
                 aria-label={copiedShareLink ? c.shareLinkCopied : c.shareLinkBtn}
                 title={copiedShareLink ? c.shareLinkCopied : c.shareLinkBtn}
-                className="bayan-squash-press w-10 h-10 rounded-lg border border-white/15 bg-white/[0.04] hover:border-[#E5C170]/70 hover:bg-[#D4A853]/15 text-zinc-100 hover:text-[#F5DC9B] flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C170]"
+                className="bayan-squash-press w-10 h-10 rounded-lg border border-slate-900/15 bg-white/75 hover:border-[#B8862D]/60 hover:bg-[#C9963B]/15 text-slate-800 hover:text-[#8C6114] dark:border-white/15 dark:bg-white/[0.04] dark:hover:border-[#E5C170]/70 dark:hover:bg-[#D4A853]/15 dark:text-zinc-100 dark:hover:text-[#F5DC9B] flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8862D] dark:focus-visible:ring-[#E5C170]"
               >
                 {copiedShareLink ? (
-                  <Check className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+                  <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                 ) : (
                   <Share2 className="w-4 h-4" aria-hidden="true" />
                 )}
@@ -486,7 +524,7 @@ export const BayanFooter: React.FC<BayanFooterProps> = ({
                 href={`mailto:${SUGGESTIONS_EMAIL}`}
                 aria-label={SUGGESTIONS_EMAIL}
                 title={SUGGESTIONS_EMAIL}
-                className="bayan-squash-press w-10 h-10 rounded-lg border border-white/15 bg-white/[0.04] hover:border-[#E5C170]/70 hover:bg-[#D4A853]/15 text-zinc-100 hover:text-[#F5DC9B] flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C170]"
+                className="bayan-squash-press w-10 h-10 rounded-lg border border-slate-900/15 bg-white/75 hover:border-[#B8862D]/60 hover:bg-[#C9963B]/15 text-slate-800 hover:text-[#8C6114] dark:border-white/15 dark:bg-white/[0.04] dark:hover:border-[#E5C170]/70 dark:hover:bg-[#D4A853]/15 dark:text-zinc-100 dark:hover:text-[#F5DC9B] flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8862D] dark:focus-visible:ring-[#E5C170]"
               >
                 <Mail className="w-4 h-4" aria-hidden="true" />
               </a>
@@ -496,7 +534,7 @@ export const BayanFooter: React.FC<BayanFooterProps> = ({
                 onClick={() => onChangeTheme(theme === 'dark' ? 'light' : 'dark')}
                 aria-label={theme === 'dark' ? c.themeToggleLight : c.themeToggleDark}
                 title={theme === 'dark' ? c.themeToggleLight : c.themeToggleDark}
-                className="bayan-squash-press w-10 h-10 rounded-lg border border-white/15 bg-white/[0.04] hover:border-[#E5C170]/70 hover:bg-[#D4A853]/15 text-zinc-100 hover:text-[#F5DC9B] flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C170]"
+                className="bayan-squash-press w-10 h-10 rounded-lg border border-slate-900/15 bg-white/75 hover:border-[#B8862D]/60 hover:bg-[#C9963B]/15 text-slate-800 hover:text-[#8C6114] dark:border-white/15 dark:bg-white/[0.04] dark:hover:border-[#E5C170]/70 dark:hover:bg-[#D4A853]/15 dark:text-zinc-100 dark:hover:text-[#F5DC9B] flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8862D] dark:focus-visible:ring-[#E5C170]"
               >
                 {theme === 'dark' ? (
                   <Sun className="w-4 h-4" aria-hidden="true" />
@@ -510,13 +548,13 @@ export const BayanFooter: React.FC<BayanFooterProps> = ({
                 onClick={() => onEnterStudio('studio')}
                 aria-label={micro.openStudio}
                 title={micro.openStudio}
-                className="bayan-squash-press w-10 h-10 rounded-lg border border-[#E5C170]/45 bg-[#D4A853]/15 hover:bg-[#D4A853]/30 text-[#F5DC9B] flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C170]"
+                className="bayan-squash-press w-10 h-10 rounded-lg border border-[#B8862D]/45 bg-[#C9963B]/15 hover:bg-[#C9963B]/25 text-[#8C6114] dark:border-[#E5C170]/45 dark:bg-[#D4A853]/15 dark:hover:bg-[#D4A853]/30 dark:text-[#F5DC9B] flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8862D] dark:focus-visible:ring-[#E5C170]"
               >
                 <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="dark pt-1">
+            <div className="pt-1">
               <LanguagePicker
                 value={language}
                 onChange={onChangeLanguage}
@@ -529,10 +567,10 @@ export const BayanFooter: React.FC<BayanFooterProps> = ({
         </div>
 
         {/* Legal & Credits Row Directly Underneath */}
-        <div className="pt-5 border-t border-white/15 flex flex-col md:flex-row md:items-center justify-between gap-4 text-[11px] text-zinc-300/90">
+        <div className="pt-5 border-t border-slate-900/15 dark:border-white/15 flex flex-col md:flex-row md:items-center justify-between gap-4 text-[11px] text-slate-700 dark:text-zinc-300/90">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-              <span className="font-medium text-zinc-200">
+              <span className="font-medium text-slate-900 dark:text-zinc-200">
                 © {currentYear} {t.brandName}. {micro.allRights}
               </span>
               {onOpenLegal && (
@@ -540,28 +578,28 @@ export const BayanFooter: React.FC<BayanFooterProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenLegal('privacy')}
-                    className="hover:text-[#F5DC9B] hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C170] rounded"
+                    className="hover:text-[#8C6114] dark:hover:text-[#F5DC9B] hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8862D] dark:focus-visible:ring-[#E5C170] rounded"
                   >
                     {t.legalPrivacy}
                   </button>
                   <button
                     type="button"
                     onClick={() => onOpenLegal('terms')}
-                    className="hover:text-[#F5DC9B] hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C170] rounded"
+                    className="hover:text-[#8C6114] dark:hover:text-[#F5DC9B] hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8862D] dark:focus-visible:ring-[#E5C170] rounded"
                   >
                     {t.legalTerms}
                   </button>
                   <button
                     type="button"
                     onClick={() => onOpenLegal('cookies')}
-                    className="hover:text-[#F5DC9B] hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C170] rounded"
+                    className="hover:text-[#8C6114] dark:hover:text-[#F5DC9B] hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8862D] dark:focus-visible:ring-[#E5C170] rounded"
                   >
                     {t.legalCookies}
                   </button>
                   <button
                     type="button"
                     onClick={() => onOpenLegal('refund')}
-                    className="hover:text-[#F5DC9B] hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C170] rounded"
+                    className="hover:text-[#8C6114] dark:hover:text-[#F5DC9B] hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8862D] dark:focus-visible:ring-[#E5C170] rounded"
                   >
                     {t.legalRefund}
                   </button>
@@ -571,13 +609,13 @@ export const BayanFooter: React.FC<BayanFooterProps> = ({
                 <button
                   type="button"
                   onClick={onOpenCookiePrefs}
-                  className="hover:text-[#F5DC9B] hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C170] rounded"
+                  className="hover:text-[#8C6114] dark:hover:text-[#F5DC9B] hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8862D] dark:focus-visible:ring-[#E5C170] rounded"
                 >
                   {t.cookiePrefsBtn}
                 </button>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] text-zinc-300/75">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] text-slate-600 dark:text-zinc-300/75">
               <span>{t.creditsQuranSource}</span>
               <span aria-hidden="true">·</span>
               <span>{t.creditsAudioSource}</span>
@@ -587,7 +625,7 @@ export const BayanFooter: React.FC<BayanFooterProps> = ({
           <button
             type="button"
             onClick={scrollToTop}
-            className="bayan-squash-press self-start md:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/15 bg-black/25 hover:bg-black/40 hover:border-[#F5DC9B]/60 text-[11px] font-medium text-white whitespace-nowrap shrink-0 backdrop-blur-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C170]"
+            className="bayan-squash-press self-start md:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-900/15 bg-white/70 hover:bg-white/95 hover:border-[#B8862D]/60 text-[11px] font-medium text-[#13213B] dark:border-[#4F72A8]/25 dark:bg-[#101829]/65 dark:hover:bg-[#16223A]/80 dark:hover:border-[#F5DC9B]/60 dark:text-white whitespace-nowrap shrink-0 backdrop-blur-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8862D] dark:focus-visible:ring-[#E5C170]"
           >
             <span>{micro.backToTop}</span>
             <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
@@ -604,7 +642,7 @@ export const BayanFooter: React.FC<BayanFooterProps> = ({
         <span
           ref={wordmarkTextRef}
           style={{ fontSize: 'clamp(2.5rem, 13vw, 12rem)' }}
-          className={`bayan-footer-wordmark inline-block whitespace-nowrap text-white ${wordmarkStyleClass}`}
+          className={`bayan-footer-wordmark inline-block whitespace-nowrap text-[#13213B] dark:text-white ${wordmarkStyleClass}`}
         >
           {t.brandName}
         </span>

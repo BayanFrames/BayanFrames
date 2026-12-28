@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Search, Loader2, Plus, ArrowLeft, ArrowRight } from 'lucide-react';
 import { QuranSlide } from '../../types';
 import {
@@ -12,7 +12,7 @@ import {
   formatSlideReferenceLabel,
   resolveSlidesAudioForReciter,
 } from '../data/quranLibrary';
-import { AppLanguage, Translations, getLanguageMeta, isRtlLanguage } from '../data/i18n';
+import { AppLanguage, Translations, isRtlLanguage } from '../data/i18n';
 import { ScrollFadeList } from './ScrollFadeList';
 import { ScrollFadeSelect, ScrollFadeSelectOption } from './ScrollFadeSelect';
 import { SlidingSegmentedControl } from './MotionPrimitives';
@@ -35,25 +35,14 @@ export const QuranBrowserView: React.FC<QuranBrowserViewProps> = ({
 }) => {
   const isRtl = isRtlLanguage(language);
   const DirectionArrow = isRtl ? ArrowLeft : ArrowRight;
-  const resolveDefaultEdition = (lang: AppLanguage) => {
-    const candidate = getLanguageMeta(lang).defaultQuranEditionId;
-    return TRANSLATION_EDITIONS.some((ed) => ed.id === candidate) ? candidate : 'en.sahih';
-  };
   const [query, setQuery] = useState('');
   const [revelationFilter, setRevelationFilter] = useState<'All' | 'Meccan' | 'Medinan'>('All');
   const [activeSurah, setActiveSurah] = useState<SurahSummary>(SURAH_INDEX[0]);
   const [fromAyah, setFromAyah] = useState(1);
   const [toAyah, setToAyah] = useState(SURAH_INDEX[0].numberOfAyahs);
-  const manualTranslationRef = useRef(false);
-  const [translationId, setTranslationId] = useState(() => resolveDefaultEdition(language));
+  const [translationId, setTranslationId] = useState('en.sahih');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!manualTranslationRef.current) {
-      setTranslationId(resolveDefaultEdition(language));
-    }
-  }, [language]);
 
   const reciterOptions = useMemo<ScrollFadeSelectOption[]>(
     () => buildReciterSelectOptions(),
@@ -367,7 +356,6 @@ export const QuranBrowserView: React.FC<QuranBrowserViewProps> = ({
                 value={translationId}
                 options={translationOptions}
                 onChange={(val) => {
-                  manualTranslationRef.current = true;
                   setTranslationId(val);
                 }}
                 ariaLabel={t.translationLabel}
