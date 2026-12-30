@@ -28,8 +28,8 @@ export const RECITERS: ReciterOption[] = [
   { id: 'ar.saoodshuraym', name: 'Saud Ash-Shuraim', arabicName: 'سعود الشريم', style: 'Haramain', riwayah: "Hafs 'an Asim", source: 'islamic-network', edition: 'ar.saoodshuraym', bitrate: 64 },
 
   // Verified Warsh 'an Nafi' Reciters (EveryAyah CDN)
-  { id: 'ea_warsh_dosary', name: 'Ibrahim Al-Dosary', arabicName: 'إبراهيم الدوسري (ورش)', style: 'Murattal', riwayah: "Warsh 'an Nafi'", source: 'everyayah', edition: 'warsh/warsh_ibrahim_aldosary_128kbps', bitrate: 128 },
-  { id: 'ea_warsh_jazaery', name: 'Yassin Al-Jazaery', arabicName: 'ياسين الجزائري (ورش)', style: 'Murattal', riwayah: "Warsh 'an Nafi'", source: 'everyayah', edition: 'warsh/warsh_yassin_al_jazaery_64kbps', bitrate: 64 },
+  { id: 'ea_warsh_dosary', name: 'Ibrahim Al-Dosary (Warsh)', arabicName: 'إبراهيم الدوسري (ورش)', style: 'Murattal', riwayah: "Warsh 'an Nafi'", source: 'everyayah', edition: 'warsh/warsh_ibrahim_aldosary_128kbps', bitrate: 128 },
+  { id: 'ea_warsh_jazaery', name: 'Yassin Al-Jazaery (Warsh)', arabicName: 'ياسين الجزائري (ورش)', style: 'Murattal', riwayah: "Warsh 'an Nafi'", source: 'everyayah', edition: 'warsh/warsh_yassin_al_jazaery_64kbps', bitrate: 64 },
   { id: 'ea_warsh_abdulbasit', name: 'Abdul Basit Abdus Samad (Warsh)', arabicName: 'عبد الباسط عبد الصمد (ورش)', style: 'Classic Murattal', riwayah: "Warsh 'an Nafi'", source: 'everyayah', edition: 'warsh/warsh_Abdul_Basit_128kbps', bitrate: 128 },
 
   // Additional Verified Hafs 'an Asim Reciters (EveryAyah & Islamic Network)
@@ -136,7 +136,7 @@ export const RECITERS: ReciterOption[] = [
   { id: 'mq_fahad_kandari', name: 'Fahad Al-Kandari', arabicName: 'فهد الكندري', style: 'Partial Timed', riwayah: "Hafs 'an Asim", source: 'mp3quran-timed', edition: 'fahad-kandari', mp3quranReadId: 83, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/fahad-kandari/r1/', bitrate: 128, availableSurahs: [1,2,6,14,17,18,19,22,23,30,31,36,42,51,52,53,54,55,56,57,58,59,60,61,62,63,64,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114] },
   { id: 'mq_mohammad_barrak', name: 'Muhammad Al-Barrak', arabicName: 'محمد البراك', style: 'Partial Timed', riwayah: "Hafs 'an Asim", source: 'mp3quran-timed', edition: 'muhammad-barrak', mp3quranReadId: 105, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/muhammad-barrak/r1/', bitrate: 128, availableSurahs: [1,12,14,36,37,44,45,50,51,52,53,54,55,56,57,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114] },
   { id: 'mq_shaban_sayiaad', name: 'Shaban Al-Sayyad', arabicName: 'شعبان الصياد', style: 'Partial Egyptian', riwayah: "Hafs 'an Asim", source: 'mp3quran-timed', edition: 'shaban-sayyad', mp3quranReadId: 37, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/shaban-sayyad/r1/', bitrate: 128, availableSurahs: [2,4,5,6,7,9,10,11,12,13,16,17,19,20,21,22,24,26,27,28,29,32,33,38,40,41,42,43,45,46,47,52,53,54,59,60,67,68,69,77,78,79,80,81,82,87,88,89,90,91,92,94,95,96,97,98,99,100,101,102,103,104,105] },
-  { id: 'mq_husayni_azazi', name: 'Al-Husayni Al-Azazi', arabicName: 'الحسيني العزازي', style: 'Partial Muallim', riwayah: "Hafs 'an Asim", source: 'mp3quran-timed', edition: 'husayni-azazi', mp3quranReadId: 11, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/husayni-azazi/r1/', bitrate: 128, availableSurahs: [58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114] },
+  { id: 'mq_husayni_azazi', name: 'Al-Husayni Al-Azazi (Muallim)', arabicName: 'الحسيني العزازي (المعلم)', style: 'Partial Muallim', riwayah: "Hafs 'an Asim", source: 'mp3quran-timed', edition: 'husayni-azazi', mp3quranReadId: 11, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/husayni-azazi/r1/', bitrate: 128, availableSurahs: [58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114] },
   { id: 'mq_sami_dosari', name: 'Sami Al-Dosari', arabicName: 'سامي الدوسري', style: 'Partial Timed', riwayah: "Hafs 'an Asim", source: 'mp3quran-timed', edition: 'sami-dosari', mp3quranReadId: 35, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/sami-dosari/r1/', bitrate: 128, availableSurahs: [2,8,9,12,13,14,29,30,31,32,33,34,35,39,40,41,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114] },
   { id: 'mq_saleh_talib', name: 'Saleh Al-Talib', arabicName: 'صالح آل طالب', style: 'Haramain Partial', riwayah: "Hafs 'an Asim", source: 'mp3quran-timed', edition: 'saleh-talib', mp3quranReadId: 41, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/saleh-talib/r1/', bitrate: 128, availableSurahs: [1,25,34,38,39,44,45,46,47,55,56,57,58,59,60,61,70,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86] },
   { id: 'mq_ahmad_saud', name: 'Ahmad Saud', arabicName: 'أحمد سعود', style: 'Juz Amma Timed', riwayah: "Hafs 'an Asim", source: 'mp3quran-timed', edition: 'ahmad-saud', mp3quranReadId: 7, mp3quranFolderUrl: 'https://cdn.mp3quran.net/audio/ahmad-saud/r1/', bitrate: 128, availableSurahs: [85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114] },
@@ -335,22 +335,122 @@ export function isSurahAvailableForReciter(
   return reciter.availableSurahs.includes(surahNumber);
 }
 
+function splitReciterNameAndTag(value: string): { base: string; tag: string } {
+  const match = value.match(/^(.*?)\s*(\([^)]+\))\s*$/);
+  if (!match) return { base: value.trim(), tag: '' };
+  return { base: match[1].trim(), tag: match[2].trim() };
+}
+
+function stripArabicHonorific(value: string): string {
+  return value.replace(/^\s*(الشيخ|شيخ|القارئ|الإمام|الامام)\s+/, '').trim();
+}
+
+function getReciterVariantKind(reciter: ReciterOption): string {
+  const combined = `${reciter.name} ${reciter.style} ${reciter.id}`.toLowerCase();
+  if (/muallim|teacher/.test(combined)) return 'muallim';
+  if (/mujawwad/.test(combined)) return 'mujawwad';
+  return 'standard';
+}
+
+function getReciterBaseKey(reciter: ReciterOption): string {
+  const normalizedAr = stripArabicHonorific(
+    (reciter.arabicName || '').replace(/\([^)]*\)/g, '')
+  )
+    .replace(/(^|\s)بن(\s|$)/g, ' ')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, '')
+    .trim();
+  return normalizedAr
+    ? `ar:${normalizedAr}`
+    : `en:${splitReciterNameAndTag(reciter.name).base.toLowerCase()}`;
+}
+
+function getReciterGroupKey(reciter: ReciterOption): string {
+  return `${getReciterBaseKey(reciter)}|${reciter.riwayah}|${getReciterVariantKind(reciter)}`;
+}
+
 export function buildReciterSelectOptions() {
-  return RECITERS.map((r) => {
+  const baseGroups = new Map<string, ReciterOption[]>();
+  const variantGroups = new Map<string, ReciterOption[]>();
+
+  for (const r of RECITERS) {
+    const baseKey = getReciterBaseKey(r);
+    const bList = baseGroups.get(baseKey);
+    if (bList) bList.push(r);
+    else baseGroups.set(baseKey, [r]);
+
+    const varKey = getReciterGroupKey(r);
+    const vList = variantGroups.get(varKey);
+    if (vList) vList.push(r);
+    else variantGroups.set(varKey, [r]);
+  }
+
+  // Keep every variant of a reciter stacked consecutively, sub-grouped by (riwayah, style kind)
+  const orderedReciters: ReciterOption[] = [];
+  for (const baseList of baseGroups.values()) {
+    const seenSubGroups = new Set<string>();
+    for (const r of baseList) {
+      const subKey = getReciterGroupKey(r);
+      if (seenSubGroups.has(subKey)) continue;
+      seenSubGroups.add(subKey);
+      orderedReciters.push(...(variantGroups.get(subKey) || [r]));
+    }
+  }
+
+  return orderedReciters.map((r) => {
+    const baseList = baseGroups.get(getReciterBaseKey(r)) || [r];
+    const key = getReciterGroupKey(r);
+    const group = variantGroups.get(key) || [r];
+    const hasVariants = group.length > 1;
+    const variantIndex = hasVariants ? group.indexOf(r) + 1 : 0;
+
+    const canonicalEn = splitReciterNameAndTag(baseList[0].name).base;
+    const enTag = splitReciterNameAndTag(r.name).tag;
+    const displayName = hasVariants
+      ? `${canonicalEn} ${variantIndex}${enTag ? ` ${enTag}` : ''}`
+      : baseList.length > 1
+      ? `${canonicalEn}${enTag ? ` ${enTag}` : ''}`
+      : r.name;
+
+    let displayArabicName = r.arabicName;
+    if (baseList.length > 1 && baseList[0].arabicName) {
+      const canonicalAr = stripArabicHonorific(
+        splitReciterNameAndTag(baseList[0].arabicName).base
+      );
+      const arTag = r.arabicName ? splitReciterNameAndTag(r.arabicName).tag : '';
+      displayArabicName = hasVariants
+        ? `${canonicalAr} ${variantIndex}${arTag ? ` ${arTag}` : ''}`
+        : `${canonicalAr}${arTag ? ` ${arTag}` : ''}`;
+    }
+
     const partialBadge = r.availableSurahs
       ? `Partial (${r.availableSurahs.length}/114)`
       : null;
+    const isMuallim = /muallim|teacher/i.test(`${r.name} ${r.style} ${r.id}`);
+    const isMujawwad = /mujawwad/i.test(`${r.name} ${r.style} ${r.id}`);
+    const isTajweed = /tajweed/i.test(`${r.name} ${r.style} ${r.id}`);
+    const specialStyle = isMuallim
+      ? 'Muallim'
+      : isMujawwad
+      ? 'Mujawwad'
+      : isTajweed
+      ? 'Tajweed'
+      : null;
     return {
       value: r.id,
-      label: r.name,
-      arabicLabel: r.arabicName,
+      label: displayName,
+      arabicLabel: displayArabicName,
       badge: partialBadge
-        ? `${formatRiwayahShort(r.riwayah)} · ${partialBadge}`
+        ? `${formatRiwayahShort(r.riwayah)}${specialStyle ? ` · ${specialStyle}` : ''} · ${partialBadge}`
         : `${formatRiwayahShort(r.riwayah)} · ${r.style}`,
       description: partialBadge
         ? `${r.riwayah} · ${r.availableSurahs!.length}/114 Surahs recorded`
         : `${r.riwayah} · ${r.bitrate || 128} kbps`,
-      searchText: `${r.name} ${r.arabicName || ''} ${r.riwayah} ${r.style} ${
+      searchText: `${displayName} ${displayArabicName || ''} ${r.name} ${r.arabicName || ''} ${r.riwayah} ${r.style} ${
+        isMuallim ? 'muallim mualim teacher معلم المعلم' : ''
+      } ${isMujawwad ? 'mujawwad مجود' : ''} ${isTajweed ? 'tajweed تجويد' : ''} ${
         partialBadge ? 'partial incomplete surahs' : 'complete'
       } ${
         r.riwayah.includes('Warsh')
